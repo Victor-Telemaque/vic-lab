@@ -1,7 +1,7 @@
 import { mediaUrl, hasMediaCdn } from "@/lib/media-url";
 
 export const splashVideoSrc = hasMediaCdn()
-  ? mediaUrl("splashscreen.mp4")
+  ? mediaUrl("pop_art.mp4")
   : "";
 
 export type BootMetricId =

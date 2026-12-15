@@ -21,7 +21,15 @@ import {
   type ChapterId,
 } from "@/data/chapters";
 import { resolveMorphFrame } from "@/lib/chapter-progress";
-import { ensureGsapPlugins, gsap } from "@/hooks/use-lenis-scrolltrigger";
+import {
+  buildWorldTransform,
+  transitionStyleForEdge,
+} from "@/lib/chapter-transitions";
+import {
+  ensureGsapPlugins,
+  ScrollTrigger,
+  useLenisScrollTrigger,
+} from "@/hooks/use-lenis-scrolltrigger";
 import styles from "./chapter-reel.module.scss";
 
 type Props = {
@@ -30,10 +38,14 @@ type Props = {
   onSurfaceReady?: () => void;
 };
 
-const TRANSITION_DURATION = 2.15;
-const WHEEL_THRESHOLD = 18;
-const TOUCH_THRESHOLD = 42;
+/** Scroll distance per chapter edge, in viewport heights. */
+const CHAPTER_VH = 1.65;
 const LAST_INDEX = chapters.length - 1;
+const SNAP_POINTS = LAST_INDEX;
+
+function clampProgress(value: number) {
+  return Math.min(LAST_INDEX, Math.max(0, value));
+}
 
 export function ChapterReel({
   contentArmed = true,
@@ -141,113 +153,187 @@ function ChapterReelMotion({
 }: Props) {
   const intl = useIntl();
   const lenis = useLenis();
+  const rootRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef({ value: 0 });
-  const indexRef = useRef(0);
-  const animatingRef = useRef(false);
-  const touchStartY = useRef<number | null>(null);
+  const triggerRef = useRef<ScrollTrigger | null>(null);
+  const stepRef = useRef(0);
   const [progress, setProgress] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const { setPostHero, registerChapterScroll } = useSiteNavigation();
 
-  useEffect(() => {
-    if (!lenis) return;
-    lenis.stop();
-    lenis.scrollTo(0, { immediate: true });
-  }, [lenis]);
+  useLenisScrollTrigger(true);
 
   const morphFrame = useMemo(
     () => resolveMorphFrame(progress, chapters.length),
     [progress],
   );
 
+  const transitionStyle = useMemo(
+    () => transitionStyleForEdge(morphFrame.from, morphFrame.to),
+    [morphFrame.from, morphFrame.to],
+  );
+
+  const worldMotion = useMemo(() => {
+    if (morphFrame.isSettled) {
+      return { peak: 0, dir: 1 as const };
+    }
+    const peak = Math.sin(morphFrame.morph * Math.PI);
+    const dir = morphFrame.to >= morphFrame.from ? 1 : -1;
+    return { peak, dir };
+  }, [morphFrame]);
+
   const activeId = chapters[activeIndex]?.id ?? "signal";
 
-  const goToIndex = useCallback((nextIndex: number) => {
-    if (animatingRef.current) {
-      return;
+  const syncFromProgress = useCallback((value: number) => {
+    const next = clampProgress(value);
+    setProgress(next);
+    const frame = resolveMorphFrame(next, chapters.length);
+    setActiveIndex(frame.activeIndex);
+    if (frame.isSettled) {
+      stepRef.current = frame.activeIndex;
     }
-
-    if (nextIndex < 0 || nextIndex > LAST_INDEX) {
-      return;
-    }
-
-    document.documentElement.classList.add("cinema-lock");
-    animatingRef.current = true;
-
-    const from = progressRef.current.value;
-    const target = nextIndex;
-
-    gsap.killTweensOf(progressRef.current);
-    gsap.fromTo(
-      progressRef.current,
-      { value: from },
-      {
-        value: target,
-        duration: TRANSITION_DURATION,
-        ease: "power2.inOut",
-        onUpdate: () => {
-          setProgress(progressRef.current.value);
-        },
-        onComplete: () => {
-          progressRef.current.value = target;
-          indexRef.current = target;
-          setProgress(target);
-          setActiveIndex(target);
-          animatingRef.current = false;
-        },
-      },
-    );
   }, []);
+
+  const scrollToIndex = useCallback(
+    (nextIndex: number, immediate = false) => {
+      if (nextIndex < 0 || nextIndex > LAST_INDEX) return;
+      stepRef.current = nextIndex;
+      const trigger = triggerRef.current;
+      if (!trigger || !lenis) {
+        syncFromProgress(nextIndex);
+        return;
+      }
+      const span = trigger.end - trigger.start;
+      const target =
+        trigger.start + (SNAP_POINTS === 0 ? 0 : (nextIndex / SNAP_POINTS) * span);
+      lenis.scrollTo(target, {
+        immediate,
+        duration: immediate ? 0 : 1.15,
+        easing: (t: number) => 1 - Math.pow(1 - t, 3),
+      });
+    },
+    [lenis, syncFromProgress],
+  );
 
   useEffect(() => {
     ensureGsapPlugins();
     setPostHero(true);
-    document.documentElement.classList.add("cinema-lock");
-
-    if (window.location.hash) {
-      window.history.replaceState(
-        null,
-        "",
-        `${window.location.pathname}${window.location.search}`,
-      );
-    }
+    // Real scroll drives the reel — unlock document.
+    document.documentElement.classList.remove("cinema-lock");
 
     return () => {
-      document.documentElement.classList.remove("cinema-lock");
-      gsap.killTweensOf(progressRef.current);
+      triggerRef.current?.kill();
+      triggerRef.current = null;
     };
   }, [setPostHero]);
 
   useEffect(() => {
-    registerChapterScroll((id) => {
-      if (!isChapterId(id)) return;
-      goToIndex(getChapterIndex(id));
+    const root = rootRef.current;
+    const pin = pinRef.current;
+    if (!root || !pin) return;
+
+    ensureGsapPlugins();
+    triggerRef.current?.kill();
+
+    const trigger = ScrollTrigger.create({
+      id: "chapter-reel",
+      trigger: root,
+      start: "top top",
+      end: () => `+=${Math.round(window.innerHeight * CHAPTER_VH * SNAP_POINTS)}`,
+      pin,
+      pinSpacing: true,
+      // Tight scrub so the magnetic settle reads clearly.
+      scrub: 0.35,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      snap: {
+        // One neighboring chapter max — no flying through the reel.
+        snapTo: (value) => {
+          if (SNAP_POINTS <= 0) return 0;
+          const raw = Math.round(value * SNAP_POINTS);
+          const from = stepRef.current;
+          const next = Math.max(from - 1, Math.min(from + 1, raw));
+          stepRef.current = next;
+          return next / SNAP_POINTS;
+        },
+        duration: { min: 0.45, max: 0.95 },
+        delay: 0.12,
+        ease: "power2.inOut",
+        inertia: false,
+        onComplete: () => {
+          const locked = clampProgress(stepRef.current);
+          stepRef.current = locked;
+          syncFromProgress(locked);
+        },
+      },
+      onUpdate: (self) => {
+        syncFromProgress(self.progress * SNAP_POINTS);
+      },
     });
-    return () => registerChapterScroll(null);
-  }, [registerChapterScroll, goToIndex]);
 
-  useEffect(() => {
-    const onWheel = (event: WheelEvent) => {
-      if (document.documentElement.dataset.modalOpen === "true") {
-        return;
-      }
-      if (!contentArmed) {
-        event.preventDefault();
-        return;
-      }
+    triggerRef.current = trigger;
+    ScrollTrigger.refresh();
 
-      event.preventDefault();
-      if (animatingRef.current) return;
-      if (Math.abs(event.deltaY) < WHEEL_THRESHOLD) return;
-
-      if (event.deltaY > 0) {
-        goToIndex(indexRef.current + 1);
-      } else {
-        goToIndex(indexRef.current - 1);
+    return () => {
+      trigger.kill();
+      if (triggerRef.current === trigger) {
+        triggerRef.current = null;
       }
     };
+  }, [syncFromProgress]);
 
+  useEffect(() => {
+    if (!lenis) return;
+
+    const previousWheel = lenis.options.wheelMultiplier;
+    const previousTouch = lenis.options.touchMultiplier;
+
+    const syncLenisState = () => {
+      const modalOpen = document.documentElement.dataset.modalOpen === "true";
+      if (!contentArmed || modalOpen) {
+        lenis.stop();
+        return;
+      }
+      document.documentElement.classList.remove("cinema-lock");
+      // Calmer wheel so snap can catch each plate.
+      lenis.options.wheelMultiplier = 0.42;
+      lenis.options.touchMultiplier = 0.75;
+      lenis.start();
+    };
+
+    syncLenisState();
+
+    if (contentArmed) {
+      window.requestAnimationFrame(() => {
+        lenis.scrollTo(0, { immediate: true });
+        stepRef.current = 0;
+        ScrollTrigger.refresh();
+        syncFromProgress(0);
+      });
+    }
+
+    const observer = new MutationObserver(syncLenisState);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-modal-open"],
+    });
+
+    return () => {
+      observer.disconnect();
+      lenis.options.wheelMultiplier = previousWheel;
+      lenis.options.touchMultiplier = previousTouch;
+    };
+  }, [contentArmed, lenis, syncFromProgress]);
+
+  useEffect(() => {
+    registerChapterScroll((id) => {
+      if (!isChapterId(id)) return;
+      scrollToIndex(getChapterIndex(id));
+    });
+    return () => registerChapterScroll(null);
+  }, [registerChapterScroll, scrollToIndex]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         !contentArmed ||
@@ -265,97 +351,81 @@ function ChapterReelMotion({
         return;
       }
 
+      const base = Math.round(progress);
       if (
         event.key === "ArrowDown" ||
         event.key === "PageDown" ||
         event.key === " "
       ) {
         event.preventDefault();
-        goToIndex(indexRef.current + 1);
+        scrollToIndex(base + 1);
       }
       if (event.key === "ArrowUp" || event.key === "PageUp") {
         event.preventDefault();
-        goToIndex(indexRef.current - 1);
+        scrollToIndex(base - 1);
       }
     };
 
-    const onTouchStart = (event: TouchEvent) => {
-      touchStartY.current = event.touches[0]?.clientY ?? null;
-    };
-
-    const onTouchEnd = (event: TouchEvent) => {
-      if (
-        !contentArmed ||
-        touchStartY.current == null ||
-        document.documentElement.dataset.modalOpen === "true"
-      ) {
-        return;
-      }
-      const endY = event.changedTouches[0]?.clientY ?? touchStartY.current;
-      const delta = touchStartY.current - endY;
-      touchStartY.current = null;
-      if (Math.abs(delta) < TOUCH_THRESHOLD) return;
-      if (delta > 0) goToIndex(indexRef.current + 1);
-      else goToIndex(indexRef.current - 1);
-    };
-
-    window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [contentArmed, progress, scrollToIndex]);
 
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [contentArmed, goToIndex]);
+  const { peak, dir } = worldMotion;
+  const worldStyle = {
+    transform: buildWorldTransform(transitionStyle, peak, dir),
+  };
 
   return (
-    <div className={styles.reel}>
+    <div ref={rootRef} className={styles.reel}>
       <div
         ref={pinRef}
         className={styles.pin}
         aria-label={intl.formatMessage({ id: "chapters.reducedMotionLabel" })}
       >
-        <OglMorphPlane
-          chapters={chapters}
-          progress={progress}
-          enabled
-          onSurfaceReady={onSurfaceReady}
-        />
-        <div className={styles.stages}>
-          {chapters.map((chapter, index) => {
-            let copyOpacity = 0;
-            if (morphFrame.isSettled) {
-              copyOpacity = index === morphFrame.activeIndex ? 1 : 0;
-            } else if (index === morphFrame.from) {
-              copyOpacity = Math.max(0, 1 - morphFrame.morph * 2.2);
-            } else if (index === morphFrame.to) {
-              copyOpacity = Math.max(0, (morphFrame.morph - 0.55) * 2.2);
-            }
+        <div className={styles.world} style={worldStyle}>
+          <OglMorphPlane
+            chapters={chapters}
+            progress={progress}
+            transitionMode={transitionStyle.mode}
+            enabled
+            onSurfaceReady={onSurfaceReady}
+          />
+          <div className={styles.stages}>
+            {chapters.map((chapter, index) => {
+              let copyOpacity = 0;
+              if (morphFrame.isSettled) {
+                copyOpacity = index === morphFrame.activeIndex ? 1 : 0;
+              } else if (index === morphFrame.from) {
+                copyOpacity = Math.max(0, 1 - morphFrame.morph * 2.8);
+              } else if (index === morphFrame.to) {
+                copyOpacity = Math.max(0, (morphFrame.morph - 0.88) * 8.5);
+              }
 
-            const isInteractive =
-              contentArmed &&
-              morphFrame.isSettled &&
-              index === morphFrame.activeIndex;
+              const isInteractive =
+                contentArmed &&
+                morphFrame.isSettled &&
+                index === morphFrame.activeIndex;
 
-            return (
-              <ChapterStage
-                key={chapter.id}
-                chapter={chapter}
-                isActive={contentArmed && copyOpacity > 0.02}
-                isAccessible={isInteractive}
-                progressOpacity={contentArmed ? copyOpacity : 0}
-                revealKey={`${chapter.id}-${isInteractive ? "on" : "off"}`}
-                style={{
-                  transform: `translate3d(0, ${(1 - (contentArmed ? copyOpacity : 0)) * 28}px, 0)`,
-                  pointerEvents: isInteractive ? "auto" : "none",
-                }}
-              />
-            );
-          })}
+              const depth =
+                (1 - (contentArmed ? copyOpacity : 0)) * 28 +
+                peak * transitionStyle.copyY;
+
+              return (
+                <ChapterStage
+                  key={chapter.id}
+                  chapter={chapter}
+                  isActive={contentArmed && copyOpacity > 0.02}
+                  isAccessible={isInteractive}
+                  progressOpacity={contentArmed ? copyOpacity : 0}
+                  revealKey={`${chapter.id}-${isInteractive ? "on" : "off"}`}
+                  style={{
+                    transform: `translate3d(${dir * transitionStyle.copyX * peak}px, ${depth}px, 0)`,
+                    pointerEvents: isInteractive ? "auto" : "none",
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
         <p
           className={styles.scrollHint}

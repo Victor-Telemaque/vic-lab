@@ -2,11 +2,11 @@
   position: relative;
   isolation: isolate;
   background: #000;
+  /* ScrollTrigger end distance is applied via pinSpacing on this trigger. */
 }
 
 .pin {
-  position: fixed;
-  inset: 0;
+  position: relative;
   z-index: 10;
   height: 100vh;
   height: 100dvh;
@@ -15,6 +15,8 @@
   background: #000;
   color: #f4f4f5;
   --chapter-fg: #f4f4f5;
+  perspective: 1400px;
+  perspective-origin: 50% 46%;
   transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
@@ -24,10 +26,42 @@
   pointer-events: none;
 }
 
+.world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform-origin: 50% 48%;
+  /* Base cover is applied via transform scale — keeps edges filled. */
+}
+
 .stages {
   position: absolute;
   inset: 0;
   z-index: 2;
+  transform-style: preserve-3d;
+  /* Counter the world cover scale so type stays sharp / on frame. */
+  transform: scale(calc(1 / 1.12));
+  transform-origin: 50% 48%;
+}
+
+.dwellVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      transparent 35%,
+      rgba(0, 0, 0, 0.18) 100%
+    );
+  transition: opacity 0.55s ease;
+}
+
+.pin[data-dwell="true"] .dwellVeil {
+  opacity: 1;
 }
 
 .scrollHint {

@@ -5,8 +5,8 @@
  * - (hold, 1-hold): active displacement morph
  * - [1-hold, 1]: settled on chapter i+1 (morph = 1)
  */
-/** Shorter holds so snap transitions spend more time in the TV morph. */
-export const CHAPTER_HOLD = 0.16;
+/** Wider holds so snapped views feel planted before the next morph. */
+export const CHAPTER_HOLD = 0.2;
 
 export type MorphFrame = {
   from: number;
@@ -62,8 +62,8 @@ export function resolveMorphFrame(
 
   const morphSpan = 1 - hold * 2;
   const morph = (local - hold) / morphSpan;
-  // Smoothstep for cinematic ease in/out of the warp
-  const eased = morph * morph * (3 - 2 * morph);
+  // Near-linear with a soft linger around the peak so the warp reads longer.
+  const eased = morph * 0.72 + (morph * morph * (3 - 2 * morph)) * 0.28;
 
   return {
     from,

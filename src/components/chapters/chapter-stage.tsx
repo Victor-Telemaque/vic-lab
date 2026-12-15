@@ -38,7 +38,10 @@ export function ChapterStage({
   const intl = useIntl();
   const { locale } = useAppLocale();
   const isWide = chapter.id === "projects" || chapter.id === "impact";
+  /** Frosted TV panel — not on open layouts (projects / impact). */
+  const hasChromePanel = !isWide;
   const typing = Boolean(isAccessible);
+  const chromeOn = hasChromePanel && isAccessible;
 
   const title = intl.formatMessage({ id: chapter.titleKey });
   const label = intl.formatMessage({ id: chapter.labelKey });
@@ -66,7 +69,8 @@ export function ChapterStage({
       }}
     >
       <div
-        className={`${styles.inner} ${isWide ? styles.innerWide : ""} ${isWide ? styles.innerOpen : ""}`}
+        className={`${styles.inner} ${isWide ? styles.innerWide : ""} ${isWide ? styles.innerOpen : ""} ${hasChromePanel ? styles.innerChrome : ""}`}
+        data-chrome={chromeOn ? "true" : "false"}
       >
         {chapter.id === "signal" ? (
           <p

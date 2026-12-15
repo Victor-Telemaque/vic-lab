@@ -10,6 +10,8 @@ type Props = {
   chapters: ChapterDefinition[];
   progress: number;
   enabled: boolean;
+  /** Active shader recipe (0..4) for the current chapter edge. */
+  transitionMode?: number;
   /** Fired once the first chapter video has a paintable frame. */
   onSurfaceReady?: () => void;
 };
@@ -35,6 +37,7 @@ uniform float uHas1;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uIntensity;
+uniform float uMode;
 
 in vec2 vUv;
 layout(location = 0) out vec4 fragColor;
@@ -80,10 +83,57 @@ float fbm21(vec2 p) {
 }
 
 float tvStatic(vec2 uv, float time) {
-  float n = hash21(vec2(uv.x * 120.0 + time * 40.0, uv.y * 80.0 - time * 55.0));
-  float scan = step(0.86, fract(uv.y * 90.0 + time * 18.0));
-  float tear = step(0.97, hash21(vec2(floor(uv.y * 40.0), floor(time * 12.0))));
-  return n * 0.7 + scan * 0.35 + tear * 0.8;
+  float n = hash21(vec2(uv.x * 160.0 + time * 55.0, uv.y * 110.0 - time * 70.0));
+  float fine = hash21(vec2(uv.x * 420.0 - time * 30.0, floor(uv.y * 240.0)));
+  float scan = step(0.82, fract(uv.y * 110.0 + time * 22.0));
+  float tear = step(0.955, hash21(vec2(floor(uv.y * 48.0), floor(time * 16.0))));
+  float roll = step(0.992, fract(uv.y * 0.35 + time * 0.7));
+  return n * 0.55 + fine * 0.35 + scan * 0.4 + tear * 0.85 + roll * 0.9;
+}
+
+vec2 safeZoom(vec2 uv, float amount) {
+  // Zoom in before warps so edge clamps never show empty black.
+  float z = 1.0 + amount;
+  return (uv - 0.5) / z + 0.5;
+}
+
+vec2 warpDepth(vec2 uv, float amount) {
+  vec2 c = uv - 0.5;
+  float r2 = dot(c, c);
+  float depth = 1.0 + amount * (0.42 + r2 * 1.9);
+  float yaw = amount * 0.28;
+  float pitch = amount * 0.16;
+  c.x = c.x / (1.0 + c.y * yaw);
+  c.y = c.y / (1.0 + abs(c.x) * pitch);
+  c *= depth;
+  return c + 0.5;
+}
+
+vec2 swirl(vec2 uv, float amount) {
+  vec2 c = uv - 0.5;
+  float ang = amount * 1.55 * (0.72 - length(c));
+  float s = sin(ang);
+  float co = cos(ang);
+  c = mat2(co, -s, s, co) * c;
+  return c + 0.5;
+}
+
+vec2 crtBend(vec2 uv, float amount) {
+  vec2 c = uv * 2.0 - 1.0;
+  c *= 1.0 + amount * 0.06;
+  c *= 1.0 + dot(c, c) * (0.08 + amount * 0.18);
+  return c * 0.5 + 0.5;
+}
+
+vec3 samplePlate(sampler2D tex, vec2 uv, float has, float aberr) {
+  if (has < 0.5) return vec3(0.0);
+  vec2 s = clamp(uv, 0.0, 1.0);
+  vec3 c = texture(tex, s).rgb;
+  if (aberr > 0.001) {
+    c.r = texture(tex, clamp(s + vec2(aberr, aberr * 0.2), 0.0, 1.0)).r;
+    c.b = texture(tex, clamp(s - vec2(aberr, aberr * 0.15), 0.0, 1.0)).b;
+  }
+  return c;
 }
 
 void main() {
@@ -91,60 +141,117 @@ void main() {
   float p = clamp(uProgress, 0.0, 1.0);
 
   if (p <= 0.001) {
-    vec3 c = uHas0 > 0.5 ? texture(uTexture0, uv).rgb : vec3(0.0);
-    fragColor = vec4(c, 1.0);
+    fragColor = vec4(samplePlate(uTexture0, uv, uHas0, 0.0), 1.0);
     return;
   }
   if (p >= 0.999) {
-    vec3 c = uHas1 > 0.5 ? texture(uTexture1, uv).rgb : vec3(0.0);
-    fragColor = vec4(c, 1.0);
+    fragColor = vec4(samplePlate(uTexture1, uv, uHas1, 0.0), 1.0);
     return;
   }
 
   float peak = sin(p * 3.14159265);
-  float intensity = uIntensity * peak;
+  float peakSoft = pow(peak, 0.68);
+  float intensity = uIntensity * peakSoft;
+  float mode = floor(uMode + 0.5);
 
-  vec2 nUv = uv * vec2(2.6, 1.9) + vec2(uTime * 0.05, -uTime * 0.04);
+  // Pre-cover so every mode keeps full-bleed video.
+  uv = safeZoom(crtBend(uv, peakSoft * 0.85), 0.04 + peakSoft * 0.1);
+
+  vec2 nUv = uv * vec2(2.4, 1.8) + vec2(uTime * 0.05, -uTime * 0.035);
   float n1 = fbm21(nUv);
   float n2 = fbm21(nUv + vec2(5.2, 1.3));
+  float n3 = fbm21(nUv * 1.7 + vec2(-2.4, 3.1));
   vec2 disp = vec2(n1, n2) * 2.0 - 1.0;
+  disp += vec2(n3 - 0.5, n1 - n2) * 0.45;
 
-  float band = floor(uv.y * (18.0 + peak * 40.0));
-  float glitchX = (hash21(vec2(band, floor(uTime * 24.0))) - 0.5) * 0.12 * peak;
-  vec2 uv0 = uv + disp * intensity * p + vec2(glitchX, 0.0);
-  vec2 uv1 = uv - disp * intensity * (1.0 - p) + vec2(glitchX * 0.6, 0.0);
+  vec2 uv0 = uv;
+  vec2 uv1 = uv;
+  float mask = p;
 
-  float zoom = 1.0 + 0.08 * peak;
-  uv0 = clamp((uv0 - 0.5) / zoom + 0.5, 0.0, 1.0);
-  uv1 = clamp((uv1 - 0.5) / zoom + 0.5, 0.0, 1.0);
-
-  vec3 col0 = uHas0 > 0.5 ? texture(uTexture0, uv0).rgb : vec3(0.0);
-  vec3 col1 = uHas1 > 0.5 ? texture(uTexture1, uv1).rgb : vec3(0.0);
-
-  float edge = 0.1 + 0.22 * peak;
-  float mask = smoothstep(p - edge, p + edge, n1);
-  float w = p * (1.0 + intensity * 1.5);
-  mask = mix(mask, step(1.0 - n1, w), 0.4);
-  mask = clamp(mask, 0.0, 1.0);
-
-  float aberr = 0.018 * peak;
-  if (uHas0 > 0.5 && uHas1 > 0.5 && peak > 0.04) {
-    col0.r = texture(uTexture0, uv0 + vec2(aberr, 0.0)).r;
-    col0.b = texture(uTexture0, uv0 - vec2(aberr, 0.0)).b;
-    col1.r = texture(uTexture1, uv1 + vec2(aberr, 0.0)).r;
-    col1.b = texture(uTexture1, uv1 - vec2(aberr, 0.0)).b;
+  if (mode < 0.5) {
+    float band = floor(uv.y * (16.0 + peakSoft * 48.0));
+    float glitchX = (hash21(vec2(band, floor(uTime * 22.0))) - 0.5) * 0.14 * peakSoft;
+    float fold = peakSoft * 0.95;
+    vec2 base0 = warpDepth(swirl(uv, fold * p), fold * (0.55 + p * 0.6));
+    vec2 base1 = warpDepth(swirl(uv, -fold * (1.0 - p)), fold * (0.55 + (1.0 - p) * 0.6));
+    uv0 = base0 + disp * intensity * (0.45 + p * 0.7) + vec2(glitchX, 0.0);
+    uv1 = base1 - disp * intensity * (0.45 + (1.0 - p) * 0.7) + vec2(glitchX * 0.5, 0.0);
+    uv0 = safeZoom(uv0, 0.08 * peakSoft);
+    uv1 = safeZoom(uv1, 0.08 * peakSoft);
+    float edge = 0.14 + 0.24 * peakSoft;
+    mask = smoothstep(p - edge, p + edge, n1 * 0.6 + n3 * 0.4);
+    mask = mix(mask, p, 0.28);
+  } else if (mode < 1.5) {
+    float shear = peakSoft * 0.22;
+    uv0 = uv + vec2((uv.y - 0.5) * shear * p, -p * 0.08 * peakSoft) + disp * intensity * 0.32 * p;
+    uv1 = uv + vec2(-(uv.y - 0.5) * shear * (1.0 - p), (1.0 - p) * 0.08 * peakSoft) - disp * intensity * 0.32 * (1.0 - p);
+    uv0 = safeZoom(uv0, 0.1 * peakSoft);
+    uv1 = safeZoom(uv1, 0.12 * peakSoft);
+    mask = smoothstep(p - 0.2, p + 0.2, uv.y * 0.75 + n2 * 0.25);
+    mask = mix(mask, p, 0.35);
+  } else if (mode < 2.5) {
+    float slices = 10.0 + floor(peakSoft * 8.0);
+    float band = floor(uv.x * slices);
+    float offset = (hash21(vec2(band, 3.1)) - 0.5) * 0.22 * peakSoft;
+    uv0 = uv + vec2(offset * p, disp.y * intensity * 0.22 * p);
+    uv1 = uv - vec2(offset * (1.0 - p), disp.y * intensity * 0.22 * (1.0 - p));
+    uv0 = safeZoom(uv0, 0.07 * peakSoft);
+    uv1 = safeZoom(uv1, 0.07 * peakSoft);
+    float local = fract(uv.x * slices);
+    mask = mix(smoothstep(p - 0.14, p + 0.18, local + n1 * 0.12), p, 0.4);
+  } else if (mode < 3.5) {
+    vec2 c = uv - 0.5;
+    float punch = 1.0 + peakSoft * 0.38;
+    uv0 = c / (punch * (1.0 - 0.18 * p)) + 0.5 + disp * intensity * 0.18 * p;
+    uv1 = c * (0.82 + 0.18 * punch * p) + 0.5 - disp * intensity * 0.18 * (1.0 - p);
+    uv0 = safeZoom(uv0, 0.12 * peakSoft);
+    uv1 = safeZoom(uv1, 0.12 * peakSoft);
+    float radial = length(c) * 1.25 + n3 * 0.1;
+    mask = mix(smoothstep(p - 0.2, p + 0.2, radial), p, 0.45);
+  } else {
+    float cell = 16.0 + peakSoft * 22.0;
+    vec2 id = floor(uv * cell);
+    float scramble = hash21(id + floor(uTime * 16.0));
+    vec2 jump = (vec2(hash21(id), hash21(id + 19.2)) - 0.5) * 0.14 * peakSoft;
+    float band = floor(uv.y * (22.0 + peakSoft * 36.0));
+    float tear = (hash21(vec2(band, floor(uTime * 24.0))) - 0.5) * 0.16 * peakSoft;
+    uv0 = swirl(uv + jump * p + vec2(tear, 0.0), peakSoft * 0.55 * p) + disp * intensity * 0.35 * p;
+    uv1 = swirl(uv - jump * (1.0 - p) - vec2(tear * 0.5, 0.0), -peakSoft * 0.55 * (1.0 - p)) - disp * intensity * 0.35 * (1.0 - p);
+    uv0 = safeZoom(uv0, 0.09 * peakSoft);
+    uv1 = safeZoom(uv1, 0.09 * peakSoft);
+    mask = mix(smoothstep(p - 0.18, p + 0.18, scramble), p, 0.42);
   }
 
-  vec3 color = mix(col0, col1, mask);
+  uv0 = clamp(uv0, 0.001, 0.999);
+  uv1 = clamp(uv1, 0.001, 0.999);
+  mask = clamp(mask, 0.0, 1.0);
 
-  float staticAmt = peak * peak;
+  float aberr = (0.012 + (mode > 3.5 ? 0.028 : 0.014)) * peakSoft;
+  vec3 col0 = samplePlate(uTexture0, uv0, uHas0, aberr);
+  vec3 col1 = samplePlate(uTexture1, uv1, uHas1, aberr);
+
+  // Always keep a soft plate crossfade under the stylized mask (no black holes).
+  float fade = smoothstep(0.0, 1.0, p);
+  vec3 color = mix(col0, col1, mix(fade, mask, 0.72));
+
+  float staticAmt = peakSoft * (0.55 + 0.55 * peakSoft) * (mode > 3.5 ? 1.2 : 1.0);
   float grain = tvStatic(vUv, uTime);
-  color = mix(color, vec3(grain), staticAmt * 0.55);
-  color = mix(color, color.brg, staticAmt * 0.12);
+  vec3 snow = vec3(grain);
+  color = mix(color, snow, staticAmt * 0.48);
+  color = mix(color, color.brg, staticAmt * 0.14);
+  color = mix(color, color.gbr, staticAmt * 0.07 * peak);
 
-  float lines = sin((vUv.y + uTime * 0.02) * uResolution.y * 1.2) * 0.5 + 0.5;
-  color *= 1.0 - staticAmt * 0.18 * lines;
-  color = mix(color, color * color * 1.2, peak * 0.2);
+  // Tracking / scanline shimmer
+  float tracking = sin((vUv.y + uTime * 0.9) * 38.0 + n1 * 6.0);
+  color += vec3(0.03, 0.04, 0.05) * tracking * staticAmt * 0.35;
+  float lines = sin((vUv.y + uTime * 0.02) * uResolution.y * 1.25) * 0.5 + 0.5;
+  color *= 1.0 - staticAmt * 0.16 * lines;
+
+  // Mid-transition bloom + CRT vignette (kept mild — still full image)
+  color = mix(color, color * color * 1.35, peakSoft * 0.22);
+  float vig = smoothstep(1.25, 0.15, length(vUv - 0.5) * (1.0 + peakSoft * 0.9));
+  color *= mix(1.0, vig, peakSoft * 0.35);
+  color += vec3(0.035, 0.055, 0.07) * peakSoft * peak * 0.65;
 
   fragColor = vec4(color, 1.0);
 }
@@ -229,12 +336,15 @@ export function OglMorphPlane({
   chapters,
   progress,
   enabled,
+  transitionMode = 0,
   onSurfaceReady,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const progressRef = useRef(progress);
   progressRef.current = progress;
+  const modeRef = useRef(transitionMode);
+  modeRef.current = transitionMode;
   const onSurfaceReadyRef = useRef(onSurfaceReady);
   onSurfaceReadyRef.current = onSurfaceReady;
 
@@ -270,6 +380,7 @@ export function OglMorphPlane({
     const uResolution = gl.getUniformLocation(program, "uResolution");
     const uTime = gl.getUniformLocation(program, "uTime");
     const uIntensity = gl.getUniformLocation(program, "uIntensity");
+    const uMode = gl.getUniformLocation(program, "uMode");
 
     // Fullscreen triangle: pos.xy + uv.xy interleaved
     const quad = new Float32Array([
@@ -435,7 +546,8 @@ export function OglMorphPlane({
       gl.uniform1f(uHas1, has1 ? 1 : 0);
       gl.uniform2f(uResolution, canvas.width / dpr, canvas.height / dpr);
       gl.uniform1f(uTime, time * 0.001);
-      gl.uniform1f(uIntensity, 0.62);
+      gl.uniform1f(uIntensity, 1.08);
+      gl.uniform1f(uMode, modeRef.current);
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);

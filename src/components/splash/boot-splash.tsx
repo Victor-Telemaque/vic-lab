@@ -27,24 +27,26 @@ type MetricView = {
   on: boolean;
 };
 
+const METRIC_TONES = ["pink", "lime", "cyan", "yellow", "pink"] as const;
+
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
 
 function formatTemp(t: number) {
-  return `${t.toFixed(1)}°C`;
+  return `${t.toFixed(0)}°`;
 }
 
 function formatPressure(p: number) {
-  return `${p.toFixed(2)} kPa`;
+  return `${p.toFixed(1)}`;
 }
 
 function formatMw(v: number) {
-  return `${v.toFixed(1)} MW`;
+  return `${v.toFixed(1)}`;
 }
 
 function formatDb(v: number) {
-  return `${v.toFixed(1)} dB`;
+  return `${v.toFixed(0)}`;
 }
 
 export function BootSplash({ onExitStart, onComplete }: Props) {
@@ -56,12 +58,6 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
   const [metrics, setMetrics] = useState<MetricView[]>(() =>
     bootMetricOrder.map((id) => ({ id, value: "—", on: false })),
   );
-  const [coords, setCoords] = useState({
-    lat: "43.2965° N",
-    lon: "005.3698° E",
-    alt: "012.4 km",
-    tick: "0x00F4",
-  });
   const completedRef = useRef(false);
   const exitTimerRef = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -93,7 +89,6 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
   }, [onComplete, onExitStart]);
 
   useEffect(() => {
-    // Network warm only — don't decode every chapter during splash.
     prefetchVideos([
       splashVideoSrc,
       chapters[0]?.videoSrc ?? "",
@@ -189,19 +184,6 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
         },
       ]);
 
-      if (Math.floor(elapsed / 180) !== Math.floor((elapsed - 16) / 180)) {
-        const hex = Math.floor(0x00a0 + t * 0x1f40)
-          .toString(16)
-          .toUpperCase()
-          .padStart(4, "0");
-        setCoords({
-          lat: `${(43.2 + Math.sin(t * 8) * 0.08).toFixed(4)}° N`,
-          lon: `${(5.3 + Math.cos(t * 6) * 0.09).toFixed(4)}° E`,
-          alt: `${(8 + t * 14.6).toFixed(1)} km`,
-          tick: `0x${hex}`,
-        });
-      }
-
       if (t >= 1) {
         finish();
         return;
@@ -240,10 +222,20 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
           preload="auto"
         />
       ) : null}
-      <div className={styles.veil} aria-hidden />
-      <div className={styles.scan} aria-hidden />
+
+      <div className={styles.popLayer} aria-hidden>
+        <div className={styles.halftone} />
+        <div className={styles.blob} data-tone="pink" />
+        <div className={styles.blob} data-tone="lime" />
+        <div className={styles.blob} data-tone="cyan" />
+        <div className={styles.burst} />
+        <div className={styles.star} data-pos="a" />
+        <div className={styles.star} data-pos="b" />
+      </div>
 
       <div className={styles.frame}>
+        <div className={styles.frameHalftone} aria-hidden />
+
         <header className={styles.brand}>
           <p className={styles.brandMark}>
             {intl.formatMessage({ id: "splash.brand" })}
@@ -253,21 +245,27 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
           </p>
         </header>
 
-        <p className={styles.status}>
-          {statusLines[statusIndex]}
-          <span className={styles.statusCaret} aria-hidden>
-            _
-          </span>
-        </p>
+        <div className={styles.statusBubble}>
+          <p className={styles.status}>
+            {statusLines[statusIndex]}
+            <span className={styles.statusCaret} aria-hidden>
+              !
+            </span>
+          </p>
+        </div>
 
         <ul className={styles.metrics}>
-          {metrics.map((metric) => (
+          {metrics.map((metric, index) => (
             <li
               key={metric.id}
               className={`${styles.metric} ${metric.warn ? styles.metricWarn : ""}`}
               data-on={metric.on ? "true" : "false"}
+              data-tone={METRIC_TONES[index % METRIC_TONES.length]}
+              style={{ transitionDelay: `${index * 55}ms` }}
             >
-              <span>{intl.formatMessage({ id: `splash.metric.${metric.id}` })}</span>
+              <span className={styles.metricLabel}>
+                {intl.formatMessage({ id: `splash.metric.${metric.id}` })}
+              </span>
               <span className={styles.metricValue}>{metric.value}</span>
             </li>
           ))}
@@ -286,18 +284,15 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
             aria-valuenow={progress}
           >
             <div className={styles.fill} style={{ width: `${progress}%` }} />
+            <div className={styles.trackDots} aria-hidden />
           </div>
         </div>
 
-        <div className={styles.coords} aria-hidden>
-          <span>LAT {coords.lat}</span>
-          <span>LON {coords.lon}</span>
-          <span>ALT {coords.alt}</span>
-          <span>SEQ {coords.tick}</span>
-        </div>
-
         <button type="button" className={styles.skip} onClick={finish}>
-          {intl.formatMessage({ id: "splash.skip" })}
+          <span className={styles.skipHalftone} aria-hidden />
+          <span className={styles.skipLabel}>
+            {intl.formatMessage({ id: "splash.skip" })}
+          </span>
         </button>
       </div>
     </div>
