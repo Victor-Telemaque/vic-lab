@@ -4,6 +4,13 @@
   overflow: clip;
   min-height: 100vh;
   min-height: 100dvh;
+  background: #000;
+}
+
+.cinemaFooter {
+  position: relative;
+  z-index: 5;
+  background: var(--color-bg);
 }
 
 .page {

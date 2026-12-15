@@ -4,17 +4,20 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { useReducedMotion } from "framer-motion";
 import { useScrollToSection } from "@/hooks/use-scroll-to-section";
+
+type ChapterScrollHandler = ((sectionId: string) => void) | null;
 
 type SiteNavigationContextValue = {
   navigateToSection: (sectionId: string) => void;
+  registerChapterScroll: (handler: ChapterScrollHandler) => void;
+  /** @deprecated Hero gate removed — no-op kept for transitional callers */
   registerHeroExit: (playExit: (() => void) | null) => void;
+  /** @deprecated Hero gate removed — no-op kept for transitional callers */
   setHeroGated: (gated: boolean) => void;
   isPostHero: boolean;
   setPostHero: (value: boolean) => void;
@@ -31,55 +34,40 @@ type ProviderProps = {
 
 export function SiteNavigationProvider({
   children,
-  initialPostHero = false,
+  initialPostHero = true,
 }: ProviderProps) {
   const scrollToSection = useScrollToSection();
-  const shouldReduceMotion = useReducedMotion();
-  const heroExitRef = useRef<(() => void) | null>(null);
-  const isHeroGatedRef = useRef(false);
+  const chapterScrollRef = useRef<ChapterScrollHandler>(null);
   const [isPostHero, setPostHero] = useState(initialPostHero);
-  const [pendingSectionId, setPendingSectionId] = useState<string | null>(null);
 
-  const registerHeroExit = useCallback((playExit: (() => void) | null) => {
-    heroExitRef.current = playExit;
+  const registerChapterScroll = useCallback((handler: ChapterScrollHandler) => {
+    chapterScrollRef.current = handler;
   }, []);
 
-  const setHeroGated = useCallback((gated: boolean) => {
-    isHeroGatedRef.current = gated;
+  const registerHeroExit = useCallback((_playExit: (() => void) | null) => {
+    // Legacy no-op: chapter reel replaced the hero exit gate.
+  }, []);
+
+  const setHeroGated = useCallback((_gated: boolean) => {
+    // Legacy no-op.
   }, []);
 
   const navigateToSection = useCallback(
     (sectionId: string) => {
-      if (isHeroGatedRef.current && !shouldReduceMotion) {
-        setPendingSectionId(sectionId);
-        heroExitRef.current?.();
+      if (chapterScrollRef.current) {
+        chapterScrollRef.current(sectionId);
         return;
       }
-
       scrollToSection(sectionId);
     },
-    [scrollToSection, shouldReduceMotion],
+    [scrollToSection],
   );
-
-  useEffect(() => {
-    if (!pendingSectionId || !isPostHero) {
-      return;
-    }
-
-    const sectionId = pendingSectionId;
-    setPendingSectionId(null);
-
-    const timer = window.setTimeout(() => {
-      scrollToSection(sectionId);
-    }, 120);
-
-    return () => window.clearTimeout(timer);
-  }, [pendingSectionId, isPostHero, scrollToSection]);
 
   return (
     <SiteNavigationContext.Provider
       value={{
         navigateToSection,
+        registerChapterScroll,
         registerHeroExit,
         setHeroGated,
         isPostHero,

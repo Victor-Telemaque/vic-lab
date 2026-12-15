@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Props = {
+  text: string;
+  active: boolean;
+  className?: string;
+  as?: "p" | "h1" | "h2" | "span";
+  /** ms per character */
+  charMs?: number;
+  /** delay before typing starts */
+  delayMs?: number;
+  showCaret?: boolean;
+};
+
+export function TypewriterText({
+  text,
+  active,
+  className,
+  as: Tag = "p",
+  charMs = 22,
+  delayMs = 120,
+  showCaret = true,
+}: Props) {
+  const [visibleCount, setVisibleCount] = useState(0);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!active) {
+      setVisibleCount(0);
+      setDone(false);
+      return;
+    }
+
+    let cancelled = false;
+    let intervalId = 0;
+    const startId = window.setTimeout(() => {
+      if (cancelled) {
+        return;
+      }
+      let i = 0;
+      intervalId = window.setInterval(() => {
+        i += 1;
+        setVisibleCount(i);
+        if (i >= text.length) {
+          window.clearInterval(intervalId);
+          setDone(true);
+        }
+      }, charMs);
+    }, delayMs);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startId);
+      window.clearInterval(intervalId);
+    };
+  }, [active, text, charMs, delayMs]);
+
+  const shown = active ? text.slice(0, visibleCount) : "";
+
+  return (
+    <Tag className={className} aria-label={text}>
+      <span aria-hidden>{shown}</span>
+      {active && showCaret && !done ? (
+        <span aria-hidden className="typewriterCaret">
+          |
+        </span>
+      ) : null}
+    </Tag>
+  );
+}

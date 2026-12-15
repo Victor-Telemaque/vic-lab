@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -16,42 +16,26 @@ type Props = {
   children: React.ReactNode;
 };
 
-function readThemeFromDocument(): Theme {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-}
-
-function readStoredTheme(): Theme {
-  const savedTheme = window.localStorage.getItem("portfolio-theme");
-  if (savedTheme === "light" || savedTheme === "dark") {
-    return savedTheme;
-  }
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
+/** Locked to dark for the cinematic experience. */
 export function ThemeProvider({ children }: Props) {
-  const [theme, setTheme] = useState<Theme>("light");
-
   useEffect(() => {
-    setTheme(readThemeFromDocument());
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.style.colorScheme = "dark";
+    window.localStorage.setItem("portfolio-theme", "dark");
   }, []);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-    window.localStorage.setItem("portfolio-theme", theme);
-  }, [theme]);
-
-  const value = useMemo(
+  const value = useMemo<ThemeContextValue>(
     () => ({
-      theme,
-      setTheme,
-      toggleTheme: () => setTheme((prev) => (prev === "light" ? "dark" : "light")),
+      theme: "dark",
+      setTheme: () => undefined,
+      toggleTheme: () => undefined,
     }),
-    [theme],
+    [],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useAppTheme() {

@@ -1,0 +1,63 @@
+.chrome {
+  position: fixed;
+  top: clamp(0.85rem, 2vw, 1.25rem);
+  right: clamp(0.85rem, 2vw, 1.25rem);
+  z-index: 50;
+  display: flex;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+
+.button {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(244, 244, 245, 0.72);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-jp);
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.button:hover,
+.buttonActive {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.progress {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(1rem, 3vh, 1.75rem);
+  z-index: 40;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.tick {
+  width: 1.4rem;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  transition:
+    background 0.35s ease,
+    transform 0.35s ease,
+    width 0.35s ease;
+}
+
+.tickActive {
+  width: 2.2rem;
+  background: rgba(255, 255, 255, 0.85);
+}

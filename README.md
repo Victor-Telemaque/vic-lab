@@ -24,15 +24,17 @@ This project is the public lab behind that approach.
 - Next.js (App Router)
 - React 19 + TypeScript
 - SCSS Modules
-- Framer Motion
+- GSAP ScrollTrigger + OGL (chapter morph reel)
+- Lenis (smooth scroll, synced with ScrollTrigger)
+- Framer Motion (UI chrome)
 - react-intl (`fr` / `en`)
 
 ## Key Features (V1)
 
-- Strong hero with visual storytelling structure
-- Atmospheric UI layer and subtle micro-interactions
-- Case-study oriented project section (impact-driven content)
-- Responsive design from mobile to desktop
+- 5 full-viewport chapter universes with bidirectional scroll morph
+- OGL video-plane transitions (Cloudflare R2 / CDN ready)
+- Case-study oriented projects chapter (impact-driven content)
+- Reduced-motion fallback (stacked posters, no WebGL)
 - Internationalization-ready architecture with locale files in `src/locales`
 
 ## Project Structure
@@ -68,11 +70,20 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run build`: build production bundle
 - `npm run start`: run production server
 
+## Media CDN
+
+Copy `.env.example` → `.env.local` and set:
+
+```bash
+NEXT_PUBLIC_MEDIA_CDN_BASE=https://media.your-domain.com
+```
+
+R2 videos (bucket root): `splashscreen.mp4` (boot) + `creativity`, `development`, `gamification`, `fast`, `connectivity` → Signal → Contact. Without CDN, Signal/Impact fall back to local videos; splash runs without video.
+
 ## Next Iterations
 
 - Add `ja` locale and JP-focused copy adaptation
-- Integrate custom visual assets (poster + seamless loop video)
-- Add SEO locale routing (`/fr`, `/en`, `/ja`)
+- Upload 5 chapter loops to Cloudflare R2
 - Publish v1 screenshots and deploy URL
 
 ## Contact

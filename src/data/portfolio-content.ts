@@ -4,6 +4,20 @@ export type BrandLogo = {
   src: string;
 };
 
+export type ProjectPreview =
+  | {
+      kind: "iframe";
+      /** Public URL safe to embed (marketing site, etc.) */
+      src: string;
+      title: { fr: string; en: string };
+    }
+  | {
+      kind: "video";
+      src: string;
+      poster?: string;
+      title: { fr: string; en: string };
+    };
+
 export type PartnerProject = {
   id: string;
   name: string;
@@ -13,9 +27,38 @@ export type PartnerProject = {
   summary: { fr: string; en: string };
   details?: { fr: string; en: string };
   tags: string[];
+  /** External case / product / company link */
+  url?: string;
+  /** Optional embedded preview inside the details modal */
+  preview?: ProjectPreview;
 };
 
 export const partnerProjects: PartnerProject[] = [
+  {
+    id: "panthera",
+    name: "Panthera Solutions",
+    logoSrc: "/assets/picto/partners/Panthera-Group-logo.png",
+    logoVariant: "wide",
+    role: { fr: "Développeur Front-End", en: "Front-End Developer" },
+    summary: {
+      fr: "SPA Vue 3 Decision GPS : workspace temps réel, coaching et admin sur WebSocket.",
+      en: "Vue 3 Decision GPS SPA: real-time workspace, coaching, and admin over WebSocket.",
+    },
+    details: {
+      fr: "Front Decision GPS (Panthera Solutions) — chantier R6 en Vue 3 + TypeScript + Vite.\n\nEspace de travail métier temps réel via WebSocket : Decision GPS, tunnel Coaching, administration Panthera Tree.\n\nSocle front scalable (features, composables, Pinia), i18n, dashboards personnalisables, et passation technique documentée pour la reprise d'équipe.",
+      en: "Decision GPS front-end (Panthera Solutions) — R6 rebuild on Vue 3 + TypeScript + Vite.\n\nReal-time business workspace over WebSocket: Decision GPS, Coaching tunnel, Panthera Tree admin.\n\nScalable front foundation (features, composables, Pinia), i18n, customizable dashboards, and documented handoff for team takeover.",
+    },
+    tags: ["Vue.js", "TypeScript", "WebSocket"],
+    url: "https://www.panthera.design/",
+    preview: {
+      kind: "iframe",
+      src: "https://www.panthera.design/",
+      title: {
+        fr: "Site Panthera Group",
+        en: "Panthera Group website",
+      },
+    },
+  },
   {
     id: "telemaque",
     name: "Telemaque",
@@ -30,6 +73,15 @@ export const partnerProjects: PartnerProject[] = [
       en: "Apprenticeship focused on maintenance, bug fixes, and evolving an internal CRM to streamline company workflows.",
     },
     tags: ["Vue.js", "CRM", "Alternance"],
+    url: "https://www.telemaque.fr/",
+    preview: {
+      kind: "iframe",
+      src: "https://www.telemaque.fr/",
+      title: {
+        fr: "Site Télémaque",
+        en: "Telemaque website",
+      },
+    },
   },
   {
     id: "citihub",
@@ -46,6 +98,15 @@ export const partnerProjects: PartnerProject[] = [
       en: "Monorepo architecture review: domain modules, design system, and shared assets — easier onboarding and maintenance.\n\nScalable front-end foundation: shared components, consistent conventions, less duplication.\n\nCemetery module overhaul (layouts, cards, modals) and multi-view data tables (sort, search, pagination, mobile).\n\nOptimized workflows for deceased records, graves, sectors, and burials.",
     },
     tags: ["Angular", "Monorepo", "Design System"],
+    url: "https://www.citihub.ch/",
+    preview: {
+      kind: "iframe",
+      src: "https://www.citihub.ch/",
+      title: {
+        fr: "Site Citihub",
+        en: "Citihub website",
+      },
+    },
   },
   {
     id: "thermorezo",
@@ -77,6 +138,15 @@ export const partnerProjects: PartnerProject[] = [
       en: "Front-end contribution on horoscope.fr (Télémaque): Next.js, React, TypeScript, Redux.\n\nInteractive campaigns (love, autumn, Chinese New Year, spring): animated landings, sign selection, acquisition forms, i18n (4 languages).\n\nSEO fixes (meta titles, canonical URLs) and games API (TS typing, endpoint robustness).",
     },
     tags: ["Next.js", "React", "Redux"],
+    url: "https://www.horoscope.fr/",
+    preview: {
+      kind: "iframe",
+      src: "https://www.horoscope.fr/",
+      title: {
+        fr: "Site Horoscope.fr",
+        en: "Horoscope.fr website",
+      },
+    },
   },
   {
     id: "arcgis",
@@ -111,14 +181,14 @@ export const stackLogos: BrandLogo[] = [
 
 export const skillHighlights = {
   fr: [
-    "Architecture & design systems",
+    "UX / UI & design systems",
+    "Gamification & engagement",
     "Vue, React, TypeScript",
-    "Produit, perf, delivery",
   ],
   en: [
-    "Architecture & design systems",
+    "UX / UI & design systems",
+    "Gamification & engagement",
     "Vue, React, TypeScript",
-    "Product, performance, delivery",
   ],
 } as const;
 

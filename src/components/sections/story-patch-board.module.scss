@@ -1,0 +1,171 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cta {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2.25rem);
+  bottom: clamp(1.25rem, 4vh, 2.5rem);
+  z-index: 6;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  min-width: min(16rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 3px solid #111;
+  border-radius: 1.35rem 1.1rem 1.45rem 1.05rem;
+  background: #ff3d7f;
+  color: #111;
+  cursor: pointer;
+  transform: rotate(-3deg);
+  box-shadow: 5px 5px 0 #111;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+  overflow: hidden;
+}
+
+.cta:hover {
+  background: #ff5c95;
+  transform: rotate(2deg) scale(1.04) translateY(-2px);
+  box-shadow: 7px 7px 0 #111;
+}
+
+.cta:active {
+  transform: rotate(-1deg) scale(0.97) translate(2px, 2px);
+  box-shadow: 2px 2px 0 #111;
+}
+
+.ctaHalftone {
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  pointer-events: none;
+  background-image: radial-gradient(#111 1.1px, transparent 1.2px);
+  background-size: 7px 7px;
+  mix-blend-mode: multiply;
+}
+
+.ctaInner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.15rem;
+  justify-items: start;
+  padding: 0.85rem 1.15rem 0.8rem;
+}
+
+.ctaLabel {
+  font-family: var(--font-jp), ui-monospace, monospace;
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ctaHint {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(17, 17, 17, 0.78);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.patch {
+  position: absolute;
+  width: clamp(150px, 22vw, 280px);
+  transform-origin: center center;
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.35));
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.patchDragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.45));
+}
+
+.patchImpact {
+  position: absolute;
+  inset: 6%;
+  z-index: -1;
+  border-radius: 42% 58% 52% 48% / 48% 42% 58% 52%;
+  background: rgba(255, 61, 127, 0.35);
+  animation: stampFlash 0.55s ease-out 1;
+}
+
+.patchPop {
+  position: absolute;
+  inset: -8%;
+  z-index: -2;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 61, 127, 0.55);
+  opacity: 0;
+  animation: popRing 0.55s ease-out 1;
+}
+
+.patchImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+@keyframes stampFlash {
+  0% {
+    opacity: 0.85;
+    transform: scale(1.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes popRing {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (max-width: 720px) {
+  .cta {
+    left: clamp(1rem, 4vw, 1.5rem);
+    right: auto;
+    bottom: clamp(1rem, 3vh, 1.5rem);
+    min-width: min(14rem, calc(100vw - 2rem));
+  }
+
+  .patch {
+    width: clamp(120px, 34vw, 180px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta,
+  .patchImpact,
+  .patchPop {
+    animation: none;
+    transition: none;
+  }
+}

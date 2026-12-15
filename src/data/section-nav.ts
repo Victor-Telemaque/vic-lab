@@ -1,8 +1,8 @@
-export const sectionNavItems = [
-  { id: "projects", labelKey: "nav.sections.projects" },
-  { id: "about", labelKey: "nav.sections.about" },
-  { id: "stack", labelKey: "nav.sections.stack" },
-  { id: "contact", labelKey: "nav.sections.contact" },
-] as const;
+import { chapters, type ChapterId } from "@/data/chapters";
 
-export type SectionNavId = (typeof sectionNavItems)[number]["id"];
+export const sectionNavItems = chapters.map((chapter) => ({
+  id: chapter.id,
+  labelKey: chapter.navLabelKey,
+}));
+
+export type SectionNavId = ChapterId;

@@ -302,3 +302,74 @@
     transform: none;
   }
 }
+
+/* —— Cinema tone (chapter reel) —— */
+.cinemaRoot {
+  --cinema-fg: rgba(244, 244, 245, 0.92);
+  --cinema-muted: rgba(244, 244, 245, 0.58);
+  --cinema-line: rgba(255, 255, 255, 0.16);
+}
+
+.cinemaCard {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 1.15rem 1.1rem 1.2rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--cinema-line);
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.1),
+      rgba(255, 255, 255, 0.03) 45%,
+      rgba(0, 0, 0, 0.35)
+    );
+  backdrop-filter: blur(14px) saturate(1.1);
+  color: var(--cinema-fg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+.cinemaRoot .slideAside article {
+  opacity: 0.38;
+  transform: scale(0.92) translateY(6px);
+  filter: grayscale(0.25);
+}
+
+.cinemaRoot .slideSelected article {
+  opacity: 1;
+  transform: scale(1.03);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 26px 50px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  filter: none;
+}
+
+.cinemaControls {
+  .navButton {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(0, 0, 0, 0.35);
+    color: #f4f4f5;
+    backdrop-filter: blur(8px);
+
+    &:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  .dot::after {
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .dotActive::after {
+    background: #f4f4f5;
+  }
+
+  .hint {
+    color: rgba(244, 244, 245, 0.45);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+  }
+}

@@ -1,0 +1,391 @@
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  padding: clamp(1.25rem, 4vw, 3rem) var(--page-gutter);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  will-change: opacity, transform;
+}
+
+/* Busy neon plates (impact) — darken the reading lane without a full-page card */
+.stage[data-chapter="impact"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      105deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 0, 0, 0.52) 34%,
+      rgba(0, 0, 0, 0.22) 58%,
+      rgba(0, 0, 0, 0.08) 78%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.42) 0%,
+      transparent 28%,
+      rgba(0, 0, 0, 0.5) 100%
+    );
+}
+
+.stageActive {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.stageWide {
+  align-content: start;
+  padding-top: clamp(4rem, 8vh, 5.5rem);
+  padding-bottom: clamp(1.25rem, 3vh, 2rem);
+}
+
+.patchDock {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.fadeLine {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s ease;
+}
+
+.fadeLine[data-show="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+:global(.typewriterCaret) {
+  display: inline-block;
+  margin-left: 0.08em;
+  color: rgba(244, 244, 245, 0.75);
+  animation: caretBlink 0.75s steps(1) infinite;
+}
+
+@keyframes caretBlink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+  width: min(var(--page-max-width), 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+  max-width: 42rem;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem) clamp(1rem, 2.2vw, 1.5rem);
+  border-radius: 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(
+      155deg,
+      rgba(0, 0, 0, 0.55),
+      rgba(0, 0, 0, 0.28) 55%,
+      rgba(0, 0, 0, 0.42)
+    );
+  backdrop-filter: blur(12px) saturate(1.05);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.innerWide {
+  max-width: min(920px, 100%);
+}
+
+.innerOpen {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-signature);
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-jp);
+  font-size: 0.82rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.7);
+}
+
+.title {
+  margin: 0;
+  max-width: 16ch;
+  font-size: clamp(2.1rem, 5.2vw, 4.4rem);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.9),
+    0 10px 36px rgba(0, 0, 0, 0.65);
+}
+
+.hook,
+.body {
+  margin: 0;
+  max-width: 58ch;
+  font-size: clamp(1rem, 1.8vw, 1.15rem);
+  line-height: 1.55;
+  color: rgba(244, 244, 245, 0.92);
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.8),
+    0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.bodySecondary {
+  margin: 0;
+  max-width: 58ch;
+  font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+  line-height: 1.55;
+  color: rgba(244, 244, 245, 0.78);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.55);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.35rem;
+  pointer-events: auto;
+}
+
+.primaryAction,
+.secondaryAction,
+.contactCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.primaryAction {
+  background: #f4f4f5;
+  color: #111;
+}
+
+.primaryAction:hover {
+  transform: translateY(-1px);
+}
+
+.secondaryAction {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  border-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+.contactCta {
+  background: #f4f4f5;
+  color: #111;
+  font-family: var(--font-body, inherit);
+}
+
+.slot {
+  margin-top: 0.75rem;
+  pointer-events: auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.slotGlass {
+  padding: 0.85rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 12, 16, 0.42);
+  backdrop-filter: blur(10px);
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills li {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+
+.impactLayout {
+  display: grid;
+  gap: 1.15rem;
+  width: 100%;
+  margin-top: 0.35rem;
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "copy visual"
+      "stack stack";
+    align-items: start;
+  }
+}
+
+.impactCopy {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.9rem;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(12px) saturate(1.05);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+
+  @media (min-width: 900px) {
+    grid-area: copy;
+  }
+
+  .body,
+  .bodySecondary {
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow:
+      0 1px 1px rgba(0, 0, 0, 0.9),
+      0 4px 18px rgba(0, 0, 0, 0.55);
+  }
+
+  .bodySecondary {
+    color: rgba(244, 244, 245, 0.88);
+  }
+}
+
+.impactVisual {
+  min-width: 0;
+  padding: 0.45rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+
+  @media (min-width: 900px) {
+    grid-area: visual;
+  }
+
+  /* Keep chart inside the cinematic viewport */
+  :global([class*="frame"]) {
+    aspect-ratio: 16 / 9;
+    max-height: 220px;
+  }
+}
+
+.impactStack {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+
+  @media (min-width: 900px) {
+    grid-area: stack;
+  }
+}
+
+.impactStackLabel {
+  margin: 0;
+  font-family: var(--font-jp);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.15rem 0 0;
+}
+
+.pill {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff;
+  font-size: 0.78rem;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* Wide chapters: keep title readable without glass box */
+.innerOpen .label,
+.innerOpen .title,
+.innerOpen .hook,
+.innerOpen .body,
+.innerOpen .bodySecondary {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 2px 0 rgba(0, 0, 0, 0.45),
+    0 12px 32px rgba(0, 0, 0, 0.75);
+}
+
+.stage[data-chapter="impact"] .label {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.stage[data-chapter="impact"] .title,
+.stage[data-chapter="impact"] .hook {
+  color: #fff;
+}
+
+.innerOpen .title {
+  max-width: 18ch;
+}
+
+@media (max-width: 720px) {
+  .title {
+    max-width: 12ch;
+  }
+}

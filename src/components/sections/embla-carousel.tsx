@@ -34,6 +34,9 @@ type Props<T> = {
   options?: EmblaOptionsType;
   onSlideChange?: (index: number) => void;
   dotsVariant?: 'default' | 'compact';
+  /** Cinematic glass look for the chapter reel */
+  tone?: 'default' | 'cinema';
+  slideArticleClassName?: string;
 };
 
 export function EmblaCarousel<T>({
@@ -47,6 +50,8 @@ export function EmblaCarousel<T>({
   options,
   onSlideChange,
   dotsVariant = 'default',
+  tone = 'default',
+  slideArticleClassName,
 }: Props<T>) {
   const intl = useIntl();
   const shouldReduceMotion = useReducedMotion();
@@ -205,14 +210,18 @@ export function EmblaCarousel<T>({
     [emblaApi],
   );
 
+  const isCinema = tone === 'cinema';
+  const articleClass =
+    slideArticleClassName ??
+    (isCinema ? styles.cinemaCard : `${cardStyles.caseCard} ${cardStyles.rippleTarget}`);
+
   if (shouldReduceMotion) {
     return (
-      <div className={`${styles.fallbackList} ${className ?? ''}`}>
+      <div
+        className={`${styles.fallbackList} ${isCinema ? styles.cinemaRoot : ''} ${className ?? ''}`.trim()}
+      >
         {items.map((item, index) => (
-          <article
-            key={getItemKey(item)}
-            className={`${cardStyles.caseCard} ${cardStyles.rippleTarget}`}
-          >
+          <article key={getItemKey(item)} className={articleClass}>
             {renderSlide(item, index)}
           </article>
         ))}
@@ -221,7 +230,9 @@ export function EmblaCarousel<T>({
   }
 
   return (
-    <div className={`${styles.root} ${className ?? ''}`}>
+    <div
+      className={`${styles.root} ${isCinema ? styles.cinemaRoot : ''} ${className ?? ''}`.trim()}
+    >
       <div className={styles.viewport} ref={setViewportRef}>
         <div className={styles.container}>
           {items.map((item, index) => (
@@ -231,7 +242,7 @@ export function EmblaCarousel<T>({
                 index === centerIndex ? styles.slideSelected : styles.slideAside
               }`.trim()}
             >
-              <article className={cardStyles.caseCard}>
+              <article className={articleClass}>
                 {renderSlide(item, index)}
               </article>
             </div>
@@ -240,7 +251,7 @@ export function EmblaCarousel<T>({
       </div>
 
       <div
-        className={`${styles.controls} ${isCompactDots ? styles.controlsCompact : ''}`.trim()}
+        className={`${styles.controls} ${isCompactDots ? styles.controlsCompact : ''} ${isCinema ? styles.cinemaControls : ''}`.trim()}
       >
         <button
           type="button"

@@ -1,0 +1,93 @@
+.host {
+  position: fixed;
+  right: clamp(0.65rem, 2vw, 1.25rem);
+  top: 50%;
+  z-index: 40;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 0.55rem;
+  pointer-events: none;
+}
+
+.list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.55rem 0.4rem;
+  list-style: none;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 12, 16, 0.45);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.item {
+  display: grid;
+  justify-items: end;
+}
+
+.button {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.15rem;
+  border: 0;
+  background: transparent;
+  color: rgba(244, 244, 245, 0.55);
+  cursor: pointer;
+  font: inherit;
+}
+
+.button:hover,
+.buttonActive {
+  color: #f4f4f5;
+}
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 244, 245, 0.45);
+  background: transparent;
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.buttonActive .dot {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  transform: scale(1.15);
+}
+
+.label {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    opacity 0.2s ease,
+    max-width 0.25s ease;
+}
+
+.button:hover .label,
+.buttonActive .label {
+  opacity: 1;
+  max-width: 6rem;
+}
+
+@media (max-width: 720px) {
+  .host {
+    right: 0.45rem;
+  }
+
+  .label {
+    display: none;
+  }
+}

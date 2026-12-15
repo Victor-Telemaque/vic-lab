@@ -1,0 +1,254 @@
+.reel {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.35rem;
+}
+
+.stage {
+  position: relative;
+  color: #fff;
+}
+
+.viewport {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  min-height: clamp(15rem, 34vh, 19rem);
+}
+
+.slide {
+  display: grid;
+  gap: 1rem;
+  padding: 1.35rem 0.15rem 1.4rem;
+  will-change: transform, opacity, filter;
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.index {
+  margin: 0;
+  font-family: var(--font-boot, var(--font-jp));
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 0.9;
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.logoPlate {
+  display: grid;
+  place-items: center;
+  min-width: 7.5rem;
+  min-height: 2.8rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.55rem;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.logo {
+  width: auto !important;
+  height: auto !important;
+  max-width: 7.5rem !important;
+  max-height: 2rem !important;
+  object-fit: contain;
+}
+
+.role {
+  margin: 0;
+  font-family: var(--font-jp);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.name {
+  margin: 0;
+  max-width: 14ch;
+  font-size: clamp(1.85rem, 4.5vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.summary {
+  margin: 0;
+  max-width: 42ch;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: rgba(244, 244, 245, 0.78);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  font-family: var(--font-jp);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.tags li::before {
+  content: "/";
+  margin-right: 0.55rem;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.open {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.35rem 0 0.5rem;
+  cursor: pointer;
+}
+
+.openLabel {
+  position: relative;
+  z-index: 1;
+}
+
+.openLine {
+  position: absolute;
+  left: 0;
+  bottom: 0.2rem;
+  height: 1px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.45);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+}
+
+.open:hover .openLine,
+.open:focus-visible .openLine {
+  transform: scaleX(1.12);
+  background: #fff;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem -0.55rem;
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.06);
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.open:hover::after,
+.open:focus-visible::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.navButton {
+  appearance: none;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.navButton:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(0, 0, 0, 0.45);
+  transform: translateY(-1px);
+}
+
+.navButton:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.progress {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.tick {
+  width: 1.15rem;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease;
+}
+
+.tickActive {
+  width: 2rem;
+  background: #fff;
+}
+
+@media (max-width: 640px) {
+  .meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .name {
+    max-width: 11ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .openLine,
+  .open::after,
+  .tick {
+    transition: none;
+  }
+}

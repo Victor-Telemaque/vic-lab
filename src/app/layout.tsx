@@ -1,6 +1,10 @@
 import type { Viewport } from "next";
-import { Cormorant_Garamond, IBM_Plex_Sans_JP, Manrope } from "next/font/google";
-import { HeroGateInitScript } from "@/components/theme/hero-gate-init-script";
+import {
+  Cormorant_Garamond,
+  IBM_Plex_Sans_JP,
+  Manrope,
+  Orbitron,
+} from "next/font/google";
 import { ThemeInitScript } from "@/components/theme/theme-init-script";
 import { SmoothScrollProvider } from "@/components/scroll/smooth-scroll-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -28,6 +32,13 @@ const ibmPlexSansJp = IBM_Plex_Sans_JP({
   display: "swap",
 });
 
+const orbitron = Orbitron({
+  variable: "--font-boot",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -43,11 +54,10 @@ export default function RootLayout({
     <html
       lang={defaultSiteLocale}
       suppressHydrationWarning
-      className={`${manrope.variable} ${ibmPlexSansJp.variable} ${cormorantGaramond.variable} h-full antialiased`}
+      className={`${manrope.variable} ${ibmPlexSansJp.variable} ${cormorantGaramond.variable} ${orbitron.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <ThemeInitScript />
-        <HeroGateInitScript />
         <ThemeProvider>
           <SmoothScrollProvider>{children}</SmoothScrollProvider>
         </ThemeProvider>
