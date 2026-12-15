@@ -184,6 +184,16 @@
   pointer-events: auto;
 }
 
+.contactFormSlot {
+  margin-top: 0.45rem;
+  width: min(34rem, 100%);
+  pointer-events: auto;
+}
+
+.stage[data-chapter="contact"] .inner {
+  max-width: min(40rem, 100%);
+}
+
 .primaryAction,
 .secondaryAction,
 .contactCta {

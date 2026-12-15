@@ -15,6 +15,8 @@ import { attachSeamlessLoop } from "@/lib/seamless-video-loop";
 import styles from "./boot-splash.module.scss";
 
 type Props = {
+  /** Fires when the exit animation starts — mount/warm the cinema underneath. */
+  onExitStart?: () => void;
   onComplete: () => void;
 };
 
@@ -45,7 +47,7 @@ function formatDb(v: number) {
   return `${v.toFixed(1)} dB`;
 }
 
-export function BootSplash({ onComplete }: Props) {
+export function BootSplash({ onExitStart, onComplete }: Props) {
   const intl = useIntl();
   const shouldReduceMotion = useReducedMotion();
   const [progress, setProgress] = useState(0);
@@ -84,15 +86,18 @@ export function BootSplash({ onComplete }: Props) {
     completedRef.current = true;
     setExiting(true);
     setProgress(100);
+    onExitStart?.();
     exitTimerRef.current = window.setTimeout(() => {
       onComplete();
-    }, 680);
-  }, [onComplete]);
+    }, 1100);
+  }, [onComplete, onExitStart]);
 
   useEffect(() => {
+    // Network warm only — don't decode every chapter during splash.
     prefetchVideos([
       splashVideoSrc,
-      ...chapters.map((chapter) => chapter.videoSrc),
+      chapters[0]?.videoSrc ?? "",
+      chapters[1]?.videoSrc ?? "",
     ]);
   }, []);
 

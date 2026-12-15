@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { useIntl } from "react-intl";
 import { CinemaChrome } from "@/components/chapters/cinema-chrome";
@@ -26,24 +25,43 @@ import { ensureGsapPlugins, gsap } from "@/hooks/use-lenis-scrolltrigger";
 import styles from "./chapter-reel.module.scss";
 
 type Props = {
-  projectsIndex?: ReactNode;
+  /** When false, chapter copy stays hidden (splash / video handoff). */
+  contentArmed?: boolean;
+  onSurfaceReady?: () => void;
 };
 
 const TRANSITION_DURATION = 2.15;
 const WHEEL_THRESHOLD = 18;
 const TOUCH_THRESHOLD = 42;
+const LAST_INDEX = chapters.length - 1;
 
-export function ChapterReel({ projectsIndex }: Props) {
+export function ChapterReel({
+  contentArmed = true,
+  onSurfaceReady,
+}: Props) {
   const shouldReduceMotion = useReducedMotion();
 
   if (shouldReduceMotion) {
-    return <ChapterReelStatic projectsIndex={projectsIndex} />;
+    return (
+      <ChapterReelStatic
+        contentArmed={contentArmed}
+        onSurfaceReady={onSurfaceReady}
+      />
+    );
   }
 
-  return <ChapterReelMotion projectsIndex={projectsIndex} />;
+  return (
+    <ChapterReelMotion
+      contentArmed={contentArmed}
+      onSurfaceReady={onSurfaceReady}
+    />
+  );
 }
 
-function ChapterReelStatic({ projectsIndex }: Props) {
+function ChapterReelStatic({
+  contentArmed = true,
+  onSurfaceReady,
+}: Props) {
   const intl = useIntl();
   const [activeId, setActiveId] = useState<ChapterId>("signal");
   const { setPostHero, registerChapterScroll } = useSiteNavigation();
@@ -58,6 +76,10 @@ function ChapterReelStatic({ projectsIndex }: Props) {
     });
     return () => registerChapterScroll(null);
   }, [registerChapterScroll]);
+
+  useEffect(() => {
+    onSurfaceReady?.();
+  }, [onSurfaceReady]);
 
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
@@ -99,20 +121,24 @@ function ChapterReelStatic({ projectsIndex }: Props) {
             )}
             <div className={styles.staticOverlay} aria-hidden />
             <div className={styles.staticStage}>
-              <ChapterStage chapter={chapter} isActive isAccessible />
+              <ChapterStage
+                chapter={chapter}
+                isActive
+                isAccessible={Boolean(contentArmed)}
+              />
             </div>
           </div>
         ))}
       </div>
-      {projectsIndex ? (
-        <div className={styles.afterReel}>{projectsIndex}</div>
-      ) : null}
       <CinemaChrome activeId={activeId} />
     </div>
   );
 }
 
-function ChapterReelMotion({ projectsIndex }: Props) {
+function ChapterReelMotion({
+  contentArmed = true,
+  onSurfaceReady,
+}: Props) {
   const intl = useIntl();
   const lenis = useLenis();
   const pinRef = useRef<HTMLDivElement>(null);
@@ -122,18 +148,13 @@ function ChapterReelMotion({ projectsIndex }: Props) {
   const touchStartY = useRef<number | null>(null);
   const [progress, setProgress] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [showOutro, setShowOutro] = useState(false);
   const { setPostHero, registerChapterScroll } = useSiteNavigation();
 
   useEffect(() => {
     if (!lenis) return;
-    if (showOutro) {
-      lenis.start();
-    } else {
-      lenis.stop();
-      lenis.scrollTo(0, { immediate: true });
-    }
-  }, [lenis, showOutro]);
+    lenis.stop();
+    lenis.scrollTo(0, { immediate: true });
+  }, [lenis]);
 
   const morphFrame = useMemo(
     () => resolveMorphFrame(progress, chapters.length),
@@ -147,23 +168,10 @@ function ChapterReelMotion({ projectsIndex }: Props) {
       return;
     }
 
-    if (nextIndex < 0) {
+    if (nextIndex < 0 || nextIndex > LAST_INDEX) {
       return;
     }
 
-    if (nextIndex >= chapters.length) {
-      setShowOutro(true);
-      document.documentElement.classList.remove("cinema-lock");
-      requestAnimationFrame(() => {
-        document.getElementById("cinema-outro")?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
-      return;
-    }
-
-    setShowOutro(false);
     document.documentElement.classList.add("cinema-lock");
     animatingRef.current = true;
 
@@ -197,7 +205,6 @@ function ChapterReelMotion({ projectsIndex }: Props) {
     setPostHero(true);
     document.documentElement.classList.add("cinema-lock");
 
-    // Always restart the journey on load — never restore deep-link position.
     if (window.location.hash) {
       window.history.replaceState(
         null,
@@ -225,15 +232,8 @@ function ChapterReelMotion({ projectsIndex }: Props) {
       if (document.documentElement.dataset.modalOpen === "true") {
         return;
       }
-
-      if (showOutro) {
-        // Re-enter reel when scrolling up near top
-        if (event.deltaY < 0 && window.scrollY < 40) {
-          event.preventDefault();
-          setShowOutro(false);
-          document.documentElement.classList.add("cinema-lock");
-          goToIndex(chapters.length - 1);
-        }
+      if (!contentArmed) {
+        event.preventDefault();
         return;
       }
 
@@ -249,9 +249,22 @@ function ChapterReelMotion({ projectsIndex }: Props) {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (showOutro || document.documentElement.dataset.modalOpen === "true") {
+      if (
+        !contentArmed ||
+        document.documentElement.dataset.modalOpen === "true"
+      ) {
         return;
       }
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.closest("input, textarea, select, [contenteditable='true']") ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
       if (
         event.key === "ArrowDown" ||
         event.key === "PageDown" ||
@@ -272,7 +285,7 @@ function ChapterReelMotion({ projectsIndex }: Props) {
 
     const onTouchEnd = (event: TouchEvent) => {
       if (
-        showOutro ||
+        !contentArmed ||
         touchStartY.current == null ||
         document.documentElement.dataset.modalOpen === "true"
       ) {
@@ -297,21 +310,20 @@ function ChapterReelMotion({ projectsIndex }: Props) {
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
     };
-  }, [goToIndex, showOutro]);
+  }, [contentArmed, goToIndex]);
 
   return (
     <div className={styles.reel}>
       <div
         ref={pinRef}
         className={styles.pin}
-        data-hidden={showOutro ? "true" : "false"}
-        aria-hidden={showOutro}
         aria-label={intl.formatMessage({ id: "chapters.reducedMotionLabel" })}
       >
         <OglMorphPlane
           chapters={chapters}
           progress={progress}
-          enabled={!showOutro}
+          enabled
+          onSurfaceReady={onSurfaceReady}
         />
         <div className={styles.stages}>
           {chapters.map((chapter, index) => {
@@ -325,18 +337,20 @@ function ChapterReelMotion({ projectsIndex }: Props) {
             }
 
             const isInteractive =
-              morphFrame.isSettled && index === morphFrame.activeIndex;
+              contentArmed &&
+              morphFrame.isSettled &&
+              index === morphFrame.activeIndex;
 
             return (
               <ChapterStage
                 key={chapter.id}
                 chapter={chapter}
-                isActive={copyOpacity > 0.02}
+                isActive={contentArmed && copyOpacity > 0.02}
                 isAccessible={isInteractive}
-                progressOpacity={copyOpacity}
+                progressOpacity={contentArmed ? copyOpacity : 0}
                 revealKey={`${chapter.id}-${isInteractive ? "on" : "off"}`}
                 style={{
-                  transform: `translate3d(0, ${(1 - copyOpacity) * 28}px, 0)`,
+                  transform: `translate3d(0, ${(1 - (contentArmed ? copyOpacity : 0)) * 28}px, 0)`,
                   pointerEvents: isInteractive ? "auto" : "none",
                 }}
               />
@@ -346,22 +360,15 @@ function ChapterReelMotion({ projectsIndex }: Props) {
         <p
           className={styles.scrollHint}
           style={{
-            opacity: activeIndex === 0 && morphFrame.isSettled ? 1 : 0,
+            opacity:
+              contentArmed && activeIndex === 0 && morphFrame.isSettled ? 1 : 0,
           }}
         >
           {intl.formatMessage({ id: "chapters.scrollHint" })}
         </p>
       </div>
 
-      <div
-        id="cinema-outro"
-        className={styles.afterReel}
-        data-visible={showOutro ? "true" : "false"}
-      >
-        {projectsIndex}
-      </div>
-
-      <CinemaChrome activeId={activeId} visible={!showOutro} />
+      <CinemaChrome activeId={activeId} visible={contentArmed} />
     </div>
   );
 }

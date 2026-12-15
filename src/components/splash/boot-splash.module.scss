@@ -14,14 +14,25 @@
 }
 
 .splash[data-exiting="true"] {
-  animation: splashOut 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: splashOut 1.1s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+  pointer-events: none;
 }
 
 @keyframes splashOut {
-  to {
+  0% {
+    opacity: 1;
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  45% {
+    opacity: 0.55;
+    filter: brightness(1.15);
+    transform: scale(1.015);
+  }
+  100% {
     opacity: 0;
-    filter: brightness(1.4);
-    transform: scale(1.03);
+    filter: brightness(1.25);
+    transform: scale(1.04);
   }
 }
 

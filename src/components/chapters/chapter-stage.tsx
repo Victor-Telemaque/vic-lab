@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import { useAppLocale } from "@/components/i18n/intl-provider";
 import { TypewriterText } from "@/components/chapters/typewriter-text";
 import { DeliveryGrowthChart } from "@/components/effects/delivery-growth-chart";
+import { CinemaContactForm } from "@/components/sections/cinema-contact-form";
 import { CinemaProjectsReel } from "@/components/sections/cinema-projects-reel";
 import { StackCarousel } from "@/components/sections/stack-carousel";
 import { StoryPatchBoard } from "@/components/sections/story-patch-board";
@@ -13,7 +14,6 @@ import {
   stackLogos,
 } from "@/data/portfolio-content";
 import type { ChapterDefinition } from "@/data/chapters";
-import { useSiteNavigation } from "@/components/navigation/site-navigation-context";
 import styles from "./chapter-stage.module.scss";
 
 type Props = {
@@ -37,7 +37,6 @@ export function ChapterStage({
 }: Props) {
   const intl = useIntl();
   const { locale } = useAppLocale();
-  const { navigateToSection } = useSiteNavigation();
   const isWide = chapter.id === "projects" || chapter.id === "impact";
   const typing = Boolean(isAccessible);
 
@@ -139,29 +138,6 @@ export function ChapterStage({
           </ul>
         ) : null}
 
-        {chapter.id === "signal" ? (
-          <div
-            className={`${styles.actions} ${styles.fadeLine}`}
-            data-show={typing ? "true" : "false"}
-            style={{ transitionDelay: "1600ms" }}
-          >
-            <button
-              type="button"
-              className={styles.primaryAction}
-              onClick={() => navigateToSection("projects")}
-            >
-              {intl.formatMessage({ id: "hero.projectsCta" })}
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryAction}
-              onClick={() => navigateToSection("contact")}
-            >
-              {intl.formatMessage({ id: "hero.contactCta" })}
-            </button>
-          </div>
-        ) : null}
-
         {chapter.id === "projects" ? (
           <div
             className={`${styles.slot} ${styles.fadeLine}`}
@@ -210,13 +186,11 @@ export function ChapterStage({
 
         {chapter.id === "contact" ? (
           <div
-            className={`${styles.actions} ${styles.fadeLine}`}
+            className={`${styles.contactFormSlot} ${styles.fadeLine}`}
             data-show={typing ? "true" : "false"}
-            style={{ transitionDelay: "1600ms" }}
+            style={{ transitionDelay: "1400ms" }}
           >
-            <a className={styles.contactCta} href="mailto:foure.v@live.fr">
-              foure.v@live.fr
-            </a>
+            <CinemaContactForm />
           </div>
         ) : null}
       </div>

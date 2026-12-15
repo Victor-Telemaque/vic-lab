@@ -10,6 +10,8 @@ type Props = {
   chapters: ChapterDefinition[];
   progress: number;
   enabled: boolean;
+  /** Fired once the first chapter video has a paintable frame. */
+  onSurfaceReady?: () => void;
 };
 
 const VERT = `#version 300 es
@@ -223,11 +225,18 @@ function createTexture(gl: WebGL2RenderingContext): WebGLTexture {
   return texture;
 }
 
-export function OglMorphPlane({ chapters, progress, enabled }: Props) {
+export function OglMorphPlane({
+  chapters,
+  progress,
+  enabled,
+  onSurfaceReady,
+}: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const progressRef = useRef(progress);
   progressRef.current = progress;
+  const onSurfaceReadyRef = useRef(onSurfaceReady);
+  onSurfaceReadyRef.current = onSurfaceReady;
 
   useEffect(() => {
     if (!enabled) return;
@@ -287,7 +296,10 @@ export function OglMorphPlane({ chapters, progress, enabled }: Props) {
     const loopCleanups: Array<() => void> = [];
     let disposed = false;
     let raf = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    let surfaceReady = false;
+    let lastFrom = -1;
+    let lastTo = -1;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const ensureVideo = (index: number) => {
       const chapter = chapters[index];
@@ -297,17 +309,60 @@ export function OglMorphPlane({ chapters, progress, enabled }: Props) {
       const video = createVideoElement(chapter.videoSrc);
       videos.set(index, video);
       loopCleanups.push(attachSeamlessLoop(video));
-      void video.play().catch(() => undefined);
       return video;
     };
 
-    // Keep every chapter loop warm — pausing remote ones caused contact to cut
-    // when re-entering the decode pipeline after a long idle.
-    const warmAllVideos = () => {
-      chapters.forEach((_, index) => {
+    const markSurfaceReady = () => {
+      if (surfaceReady || disposed) return;
+      surfaceReady = true;
+      onSurfaceReadyRef.current?.();
+    };
+
+    // Only decode neighbors — playing all 5 HD loops was the main lag source.
+    const syncVideoWindow = (from: number, to: number) => {
+      const keep = new Set(
+        [from - 1, from, from + 1, to].filter(
+          (i) => i >= 0 && i < chapters.length,
+        ),
+      );
+      for (const index of keep) {
         const video = ensureVideo(index);
         if (video?.paused) void video.play().catch(() => undefined);
+      }
+      videos.forEach((video, index) => {
+        if (!keep.has(index) && !video.paused) {
+          video.pause();
+        }
       });
+    };
+
+    const warmFirst = () => {
+      const first = ensureVideo(0);
+      if (!first) {
+        markSurfaceReady();
+        return;
+      }
+
+      const onFirstReady = () => {
+        first.removeEventListener("loadeddata", onFirstReady);
+        first.removeEventListener("canplay", onFirstReady);
+        markSurfaceReady();
+        // Prefetch next chapter quietly after first plate is live.
+        const next = ensureVideo(1);
+        if (next) void next.play().catch(() => undefined);
+      };
+
+      if (first.readyState >= 2) {
+        onFirstReady();
+      } else {
+        first.addEventListener("loadeddata", onFirstReady);
+        first.addEventListener("canplay", onFirstReady);
+        window.setTimeout(() => {
+          if (!surfaceReady) markSurfaceReady();
+        }, 2800);
+      }
+
+      void first.play().catch(() => undefined);
     };
 
     const uploadVideo = (texture: WebGLTexture, index: number): boolean => {
@@ -323,13 +378,14 @@ export function OglMorphPlane({ chapters, progress, enabled }: Props) {
         gl.UNSIGNED_BYTE,
         video,
       );
+      if (index === 0) markSurfaceReady();
       return true;
     };
 
     const resize = () => {
       const width = Math.max(1, host.clientWidth);
       const height = Math.max(1, host.clientHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -345,6 +401,11 @@ export function OglMorphPlane({ chapters, progress, enabled }: Props) {
       if (disposed) return;
 
       const frame = resolveMorphFrame(progressRef.current, chapters.length);
+      if (frame.from !== lastFrom || frame.to !== lastTo) {
+        syncVideoWindow(frame.from, frame.to);
+        lastFrom = frame.from;
+        lastTo = frame.to;
+      }
 
       const has0 = uploadVideo(texture0, frame.from);
       const has1 = uploadVideo(texture1, frame.to);
@@ -382,7 +443,8 @@ export function OglMorphPlane({ chapters, progress, enabled }: Props) {
       raf = requestAnimationFrame(tick);
     };
 
-    warmAllVideos();
+    warmFirst();
+    syncVideoWindow(0, Math.min(1, chapters.length - 1));
     raf = requestAnimationFrame(tick);
 
     return () => {
