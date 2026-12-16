@@ -5,6 +5,7 @@ import { useIntl } from "react-intl";
 import { useAppLocale } from "@/components/i18n/intl-provider";
 import Image from "next/image";
 import { TypewriterText } from "@/components/chapters/typewriter-text";
+import { DeliveryPipelineRail } from "@/components/chapters/delivery-pipeline-rail";
 import { ImpactGrowthPeak } from "@/components/effects/impact-growth-peak";
 import { CinemaContactForm } from "@/components/sections/cinema-contact-form";
 import { CinemaProjectsReel } from "@/components/sections/cinema-projects-reel";
@@ -93,6 +94,9 @@ export function ChapterStage({
     .split("·")
     .map((step) => step.trim())
     .filter(Boolean);
+  const deliveryHints = deliverySteps.map((_, index) =>
+    intl.formatMessage({ id: `delivery.hint.${index}` }),
+  );
 
   return (
     <section
@@ -320,26 +324,13 @@ export function ChapterStage({
                 ) : null}
               </div>
             </div>
-            <ol
-              className={styles.deliveryRail}
-              aria-label={intl.formatMessage({ id: "delivery.railLabel" })}
-            >
-              {deliverySteps.map((step, index) => (
-                <li
-                  key={step}
-                  className={styles.deliveryStep}
-                  style={{
-                    transitionDelay: `${deliveryCopyDelay + 220 + index * 95}ms`,
-                  }}
-                  data-show={typing ? "true" : "false"}
-                >
-                  <span className={styles.deliveryStepIndex}>
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className={styles.deliveryStepLabel}>{step}</span>
-                </li>
-              ))}
-            </ol>
+            <DeliveryPipelineRail
+              steps={deliverySteps}
+              hints={deliveryHints}
+              railLabel={intl.formatMessage({ id: "delivery.railLabel" })}
+              active={typing}
+              enterDelayMs={deliveryCopyDelay + 220}
+            />
           </div>
         ) : (
           <>

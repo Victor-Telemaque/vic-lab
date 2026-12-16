@@ -5,8 +5,8 @@
  * - (hold, 1-hold): active displacement morph
  * - [1-hold, 1]: settled on chapter i+1 (morph = 1)
  */
-/** Wider holds so snapped views feel planted before the next morph. */
-export const CHAPTER_HOLD = 0.2;
+/** Hold window — a bit wider so the morph itself stays shorter. */
+export const CHAPTER_HOLD = 0.24;
 
 export type MorphFrame = {
   from: number;

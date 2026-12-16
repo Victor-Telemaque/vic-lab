@@ -45,12 +45,13 @@
   padding:
     clamp(1rem, 3vh, 2rem)
     clamp(1.1rem, 4vw, 2.75rem)
-    clamp(1.6rem, 5vh, 3rem);
+    /* Clear cinema scroll hint */
+    clamp(5.5rem, 12vh, 7.5rem);
 }
 
 .innerHero {
   width: 100%;
-  max-width: min(1180px, 100%);
+  max-width: min(1280px, 100%);
   margin: 0;
   gap: 0.55rem;
   justify-items: start;
@@ -80,11 +81,11 @@
 
 .giantTitle {
   margin: 0;
-  max-width: 10.5ch;
+  max-width: min(22ch, 92vw);
   min-height: 1.8em;
-  font-size: clamp(3.4rem, 13.5vw, 10.5rem);
+  font-size: clamp(2.9rem, 9.5vw, 7.2rem);
   font-weight: 700;
-  line-height: 0.88;
+  line-height: 0.92;
   letter-spacing: -0.055em;
   color: #fff;
   text-wrap: balance;
@@ -94,8 +95,8 @@
 }
 
 .heroLead {
-  margin: 1rem 0 0;
-  max-width: min(54ch, 100%);
+  margin: 0.85rem 0 0;
+  max-width: min(62ch, 100%);
   font-size: clamp(0.98rem, 1.7vw, 1.2rem);
   line-height: 1.45;
   color: rgba(244, 244, 245, 0.82);
@@ -103,13 +104,17 @@
 }
 
 @media (max-width: 720px) {
+  .stageHero {
+    padding-bottom: clamp(5rem, 14vh, 6.5rem);
+  }
+
   .giantTitle {
-    max-width: 9.5ch;
-    font-size: clamp(2.9rem, 14.5vw, 4.4rem);
+    max-width: min(16ch, 94vw);
+    font-size: clamp(2.6rem, 11.5vw, 3.8rem);
   }
 
   .heroLead {
-    max-width: min(42ch, 100%);
+    max-width: min(48ch, 100%);
   }
 }
 
@@ -551,63 +556,24 @@
   gap: 0.75rem;
   justify-items: start;
   width: 100%;
-  max-width: 100%;
-}
+  max-width: min(40rem, 100%);
 
-.deliveryRail {
-  list-style: none;
-  margin: 1.25rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.55rem;
-  width: min(100%, 22rem);
+  .impactTitle {
+    max-width: 15ch;
+  }
 
-  @media (min-width: 960px) {
-    position: absolute;
-    left: calc(100% + clamp(1.5rem, 3.5vw, 3rem));
-    top: 50%;
-    transform: translateY(-50%);
-    margin: 0;
-    width: min(18rem, 32vw);
+  .impactHook {
+    max-width: min(46ch, 100%);
+  }
+
+  .impactCopyFlow {
+    max-width: min(64ch, 100%);
   }
 }
 
-.deliveryStep {
-  display: grid;
-  grid-template-columns: 2.4rem 1fr;
-  gap: 0.75rem;
-  align-items: baseline;
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 0.7s ease,
-    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.deliveryStep[data-show="true"] {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.deliveryStepIndex {
-  font-family: var(--font-jp);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgba(200, 255, 106, 0.85);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
-}
-
-.deliveryStepLabel {
-  font-family: var(--font-jp);
-  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.88);
-  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  padding-bottom: 0.35rem;
+.stageDelivery .innerImpact {
+  width: min(1080px, 100%);
+  max-width: min(1080px, 100%);
 }
 
 .impactLabel {
@@ -638,7 +604,7 @@
 
 .impactHook {
   margin: 0.2rem 0 0;
-  max-width: 34ch;
+  max-width: 40ch;
   font-family: var(--font-signature);
   font-size: clamp(1.2rem, 2.4vw, 1.75rem);
   font-style: italic;
@@ -652,7 +618,7 @@
   display: grid;
   gap: 0.65rem;
   margin-top: 0.35rem;
-  max-width: 48ch;
+  max-width: 56ch;
 }
 
 .impactBody,
@@ -675,7 +641,7 @@
   margin: 0.35rem 0 0;
   padding: 0;
   list-style: none;
-  max-width: 48ch;
+  max-width: 56ch;
 
   li {
     font-family: var(--font-jp);

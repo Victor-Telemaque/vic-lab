@@ -39,7 +39,7 @@ type Props = {
 };
 
 /** Scroll distance per chapter edge, in viewport heights. */
-const CHAPTER_VH = 1.65;
+const CHAPTER_VH = 1.32;
 const LAST_INDEX = chapters.length - 1;
 const SNAP_POINTS = LAST_INDEX;
 
@@ -208,7 +208,7 @@ function ChapterReelMotion({
         trigger.start + (SNAP_POINTS === 0 ? 0 : (nextIndex / SNAP_POINTS) * span);
       lenis.scrollTo(target, {
         immediate,
-        duration: immediate ? 0 : 1.15,
+        duration: immediate ? 0 : 0.72,
         easing: (t: number) => 1 - Math.pow(1 - t, 3),
       });
     },
@@ -242,8 +242,8 @@ function ChapterReelMotion({
       end: () => `+=${Math.round(window.innerHeight * CHAPTER_VH * SNAP_POINTS)}`,
       pin,
       pinSpacing: true,
-      // Tight scrub so the magnetic settle reads clearly.
-      scrub: 0.35,
+      // Slightly tighter scrub — transitions read faster without feeling stiff.
+      scrub: 0.22,
       anticipatePin: 1,
       invalidateOnRefresh: true,
       snap: {
@@ -256,8 +256,8 @@ function ChapterReelMotion({
           stepRef.current = next;
           return next / SNAP_POINTS;
         },
-        duration: { min: 0.45, max: 0.95 },
-        delay: 0.12,
+        duration: { min: 0.28, max: 0.55 },
+        delay: 0.06,
         ease: "power2.inOut",
         inertia: false,
         onComplete: () => {
@@ -438,7 +438,12 @@ function ChapterReelMotion({
         </p>
       </div>
 
-      <CinemaChrome activeId={activeId} visible={contentArmed} />
+      <CinemaChrome
+        activeId={activeId}
+        progress={progress}
+        visible={contentArmed}
+        onSelectChapter={scrollToIndex}
+      />
     </div>
   );
 }
