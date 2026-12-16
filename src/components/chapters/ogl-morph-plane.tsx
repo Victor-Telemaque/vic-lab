@@ -540,7 +540,9 @@ export function OglMorphPlane({
       setFadeStart: (value: number) => void,
     ): boolean => {
       const video = videos.get(index);
-      if (!video || video.readyState < 2) return hasPlate.has(video);
+      if (!video || video.readyState < 2) {
+        return video ? hasPlate.has(video) : false;
+      }
 
       const t = video.currentTime;
       const prev = lastVideoTime.get(video) ?? t;

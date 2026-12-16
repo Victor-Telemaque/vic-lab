@@ -1,8 +1,9 @@
 'use client';
 
 import useEmblaCarousel from 'embla-carousel-react';
-import type { EmblaOptionsType } from 'embla-carousel';
 import { useReducedMotion } from 'framer-motion';
+
+type EmblaOptionsType = NonNullable<Parameters<typeof useEmblaCarousel>[0]>;
 import {
   useCallback,
   useEffect,

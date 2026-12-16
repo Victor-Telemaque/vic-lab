@@ -230,6 +230,7 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
           loop
           playsInline
           preload="auto"
+          // @ts-expect-error fetchPriority is valid on video in modern browsers
           fetchPriority="high"
         />
       ) : null}
