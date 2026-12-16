@@ -4,6 +4,7 @@ export const chapterIds = [
   "signal",
   "story",
   "projects",
+  "delivery",
   "impact",
   "contact",
 ] as const;
@@ -37,12 +38,14 @@ const chapterCdnVideo: Record<ChapterId, string> = {
   signal: "creativity.mp4",
   story: "gamification.mp4",
   projects: "development.mp4",
+  delivery: "pipeline.mp4",
   impact: "fast.mp4",
   contact: "connectivity.mp4",
 };
 
 const localVideoFallback: Partial<Record<ChapterId, string>> = {
   signal: "/assets/vidéo/7504970-uhd_3840_2160_30fps (1).mp4",
+  delivery: "/assets/vidéo/7504970-uhd_3840_2160_30fps (1).mp4",
   impact: "/assets/vidéo/14482700_3840_2160_25fps.mp4",
 };
 
@@ -87,6 +90,18 @@ export const chapters: ChapterDefinition[] = [
     titleKey: "projects.title",
     hookKey: "projects.hook",
     bodyKey: "projects.main",
+  },
+  {
+    id: "delivery",
+    posterSrc: "/assets/story/peaceful-train.jpg",
+    videoSrc: chapterVideoSrc("delivery"),
+    overlay: "dark",
+    navLabelKey: "nav.chapters.delivery",
+    labelKey: "delivery.label",
+    titleKey: "delivery.title",
+    hookKey: "delivery.hook",
+    bodyKey: "delivery.main",
+    bodySecondaryKey: "delivery.mainSecondary",
   },
   {
     id: "impact",

@@ -12,6 +12,7 @@ type Props = {
   /** delay before typing starts */
   delayMs?: number;
   showCaret?: boolean;
+  onComplete?: () => void;
 };
 
 export function TypewriterText({
@@ -22,6 +23,7 @@ export function TypewriterText({
   charMs = 22,
   delayMs = 120,
   showCaret = true,
+  onComplete,
 }: Props) {
   const [visibleCount, setVisibleCount] = useState(0);
   const [done, setDone] = useState(false);
@@ -46,6 +48,7 @@ export function TypewriterText({
         if (i >= text.length) {
           window.clearInterval(intervalId);
           setDone(true);
+          onComplete?.();
         }
       }, charMs);
     }, delayMs);
@@ -55,7 +58,7 @@ export function TypewriterText({
       window.clearTimeout(startId);
       window.clearInterval(intervalId);
     };
-  }, [active, text, charMs, delayMs]);
+  }, [active, text, charMs, delayMs, onComplete]);
 
   const shown = active ? text.slice(0, visibleCount) : "";
 

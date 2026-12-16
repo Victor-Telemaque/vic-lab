@@ -11,7 +11,6 @@ import {
   type BootMetricId,
 } from "@/data/splash";
 import { prefetchVideos } from "@/lib/prefetch-videos";
-import { attachSeamlessLoop } from "@/lib/seamless-video-loop";
 import styles from "./boot-splash.module.scss";
 
 type Props = {
@@ -89,40 +88,50 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
   }, [onComplete, onExitStart]);
 
   useEffect(() => {
-    prefetchVideos([
-      splashVideoSrc,
-      chapters[0]?.videoSrc ?? "",
-      chapters[1]?.videoSrc ?? "",
-    ]);
-  }, []);
-
-  useEffect(() => {
     const video = videoRef.current;
     if (!video || !splashVideoSrc) {
       setVideoReady(true);
       return;
     }
 
-    const markReady = () => setVideoReady(true);
+    let revealed = false;
+    const markReady = () => {
+      if (revealed) return;
+      revealed = true;
+      setVideoReady(true);
+    };
+
+    // Reveal on first paintable frame (faster than waiting for canplay).
+    if (typeof video.requestVideoFrameCallback === "function") {
+      video.requestVideoFrameCallback(() => markReady());
+    }
+    video.addEventListener("loadeddata", markReady);
+    video.addEventListener("playing", markReady);
+    video.addEventListener("canplay", markReady);
+
     if (video.readyState >= 2) {
       markReady();
-    } else {
-      video.addEventListener("loadeddata", markReady);
-      video.addEventListener("canplay", markReady);
     }
 
-    const detachLoop = attachSeamlessLoop(video, {
-      endPadSec: 0.15,
-      startPadSec: 0.05,
-    });
+    video.loop = true;
+    video.preload = "auto";
+    void video.load();
     void video.play().catch(() => undefined);
 
     return () => {
-      detachLoop();
       video.removeEventListener("loadeddata", markReady);
+      video.removeEventListener("playing", markReady);
       video.removeEventListener("canplay", markReady);
     };
   }, []);
+
+  useEffect(() => {
+    if (!exiting) return;
+    prefetchVideos([
+      chapters[0]?.videoSrc ?? "",
+      chapters[1]?.videoSrc ?? "",
+    ]);
+  }, [exiting]);
 
   useEffect(() => {
     if (shouldReduceMotion) {
@@ -218,8 +227,10 @@ export function BootSplash({ onExitStart, onComplete }: Props) {
           src={splashVideoSrc}
           autoPlay
           muted
+          loop
           playsInline
           preload="auto"
+          fetchPriority="high"
         />
       ) : null}
 

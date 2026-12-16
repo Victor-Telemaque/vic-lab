@@ -11,28 +11,20 @@
   will-change: opacity, transform;
 }
 
-/* Busy neon plates (impact) — darken the reading lane without a full-page card */
-.stage[data-chapter="impact"]::before {
+/* Impact / Delivery — soft left reading lane, no boxed UI */
+.stage[data-chapter="impact"]::before,
+.stage[data-chapter="delivery"]::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    linear-gradient(
-      105deg,
-      rgba(0, 0, 0, 0.78) 0%,
-      rgba(0, 0, 0, 0.52) 34%,
-      rgba(0, 0, 0, 0.22) 58%,
-      rgba(0, 0, 0, 0.08) 78%,
-      transparent 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.42) 0%,
-      transparent 28%,
-      rgba(0, 0, 0, 0.5) 100%
-    );
+  background: linear-gradient(
+    100deg,
+    rgba(0, 0, 0, 0.62) 0%,
+    rgba(0, 0, 0, 0.28) 42%,
+    transparent 72%
+  );
 }
 
 .stageActive {
@@ -44,6 +36,184 @@
   align-content: start;
   padding-top: clamp(4rem, 8vh, 5.5rem);
   padding-bottom: clamp(1.25rem, 3vh, 2rem);
+}
+
+/* First view: fineacts-style monumental type, grounded bottom-left */
+.stageHero {
+  align-content: end;
+  justify-items: stretch;
+  padding:
+    clamp(1rem, 3vh, 2rem)
+    clamp(1.1rem, 4vw, 2.75rem)
+    clamp(1.6rem, 5vh, 3rem);
+}
+
+.innerHero {
+  width: 100%;
+  max-width: min(1180px, 100%);
+  margin: 0;
+  gap: 0.55rem;
+  justify-items: start;
+}
+
+.heroName {
+  margin: 0;
+  font-family: var(--font-signature);
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.55);
+}
+
+.heroKicker {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-jp);
+  font-size: clamp(0.68rem, 1.2vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+
+.giantTitle {
+  margin: 0;
+  max-width: 10.5ch;
+  min-height: 1.8em;
+  font-size: clamp(3.4rem, 13.5vw, 10.5rem);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.55),
+    0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.heroLead {
+  margin: 1rem 0 0;
+  max-width: min(54ch, 100%);
+  font-size: clamp(0.98rem, 1.7vw, 1.2rem);
+  line-height: 1.45;
+  color: rgba(244, 244, 245, 0.82);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 720px) {
+  .giantTitle {
+    max-width: 9.5ch;
+    font-size: clamp(2.9rem, 14.5vw, 4.4rem);
+  }
+
+  .heroLead {
+    max-width: min(42ch, 100%);
+  }
+}
+
+/* In Short — Vogue / editorial display */
+.stageStory {
+  align-content: center;
+  padding:
+    clamp(1.25rem, 4vh, 2.75rem)
+    clamp(1.1rem, 4vw, 2.75rem)
+    clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.innerStory {
+  width: min(920px, 100%);
+  max-width: min(920px, 100%);
+  margin: 0;
+  gap: 0.85rem;
+  justify-items: start;
+}
+
+.editorialLabel {
+  margin: 0;
+  font-family: var(--font-jp);
+  font-size: clamp(0.7rem, 1.1vw, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+}
+
+.editorialTitle {
+  margin: 0.15rem 0 0;
+  max-width: 11ch;
+  min-height: 1.7em;
+  font-family: var(--font-signature);
+  font-size: clamp(3rem, 9.2vw, 7.2rem);
+  font-weight: 500;
+  font-style: italic;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.5),
+    0 16px 42px rgba(0, 0, 0, 0.4);
+}
+
+.editorialHook {
+  margin: 0.35rem 0 0;
+  max-width: 28ch;
+  font-family: var(--font-signature);
+  font-size: clamp(1.25rem, 2.6vw, 1.85rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.45);
+}
+
+.editorialBody,
+.editorialBodySecondary {
+  margin: 0;
+  max-width: 42ch;
+  font-size: clamp(0.95rem, 1.45vw, 1.08rem);
+  line-height: 1.6;
+  color: rgba(244, 244, 245, 0.86);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
+}
+
+.editorialBodySecondary {
+  color: rgba(244, 244, 245, 0.72);
+}
+
+.editorialSkills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 42ch;
+
+  li {
+    font-family: var(--font-jp);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+    padding-bottom: 0.12rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .editorialTitle {
+    max-width: 10ch;
+    font-size: clamp(2.6rem, 12vw, 4rem);
+  }
+
+  .editorialHook {
+    max-width: 22ch;
+  }
 }
 
 .patchDock {
@@ -318,101 +488,243 @@
   letter-spacing: 0.02em;
 }
 
-.impactLayout {
-  display: grid;
-  gap: 1.15rem;
-  width: 100%;
-  margin-top: 0.35rem;
-
-  @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "copy visual"
-      "stack stack";
-    align-items: start;
-  }
+.stageImpact,
+.stageDelivery {
+  align-content: center;
+  padding:
+    clamp(1.25rem, 4vh, 2.75rem)
+    clamp(1.1rem, 4vw, 2.75rem)
+    clamp(1.5rem, 4vh, 2.5rem);
 }
 
-.impactCopy {
+.innerImpact {
+  width: min(920px, 100%);
+  max-width: min(920px, 100%);
+  margin: 0;
+  gap: 0;
+  justify-items: start;
+  position: relative;
+}
+
+.impactShell {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.impactCopyCol {
   display: grid;
   gap: 0.75rem;
-  padding: 0.85rem 0.95rem;
-  border-radius: 0.9rem;
-  background: rgba(0, 0, 0, 0.48);
-  backdrop-filter: blur(12px) saturate(1.05);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  justify-items: start;
+  width: 100%;
+  max-width: 100%;
+}
 
-  @media (min-width: 900px) {
-    grid-area: copy;
+.impactChartCol {
+  /* Floats in the right void — does not shrink the copy column */
+  @media (min-width: 960px) {
+    position: absolute;
+    left: calc(100% + clamp(1.25rem, 3vw, 2.75rem));
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    width: min(42rem, 38vw);
+    pointer-events: none;
   }
 
-  .body,
-  .bodySecondary {
-    color: rgba(255, 255, 255, 0.96);
-    text-shadow:
-      0 1px 1px rgba(0, 0, 0, 0.9),
-      0 4px 18px rgba(0, 0, 0, 0.55);
-  }
-
-  .bodySecondary {
-    color: rgba(244, 244, 245, 0.88);
+  @media (max-width: 959px) {
+    position: relative;
+    margin-top: 1rem;
+    width: min(100%, 34rem);
   }
 }
 
-.impactVisual {
-  min-width: 0;
-  padding: 0.45rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(10px);
-
-  @media (min-width: 900px) {
-    grid-area: visual;
-  }
-
-  /* Keep chart inside the cinematic viewport */
-  :global([class*="frame"]) {
-    aspect-ratio: 16 / 9;
-    max-height: 220px;
-  }
+.deliveryShell {
+  position: relative;
+  display: block;
+  width: 100%;
 }
 
-.impactStack {
+.deliveryCopyCol {
   display: grid;
-  gap: 0.45rem;
-  min-width: 0;
+  gap: 0.75rem;
+  justify-items: start;
+  width: 100%;
+  max-width: 100%;
+}
 
-  @media (min-width: 900px) {
-    grid-area: stack;
+.deliveryRail {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  width: min(100%, 22rem);
+
+  @media (min-width: 960px) {
+    position: absolute;
+    left: calc(100% + clamp(1.5rem, 3.5vw, 3rem));
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    width: min(18rem, 32vw);
   }
+}
+
+.deliveryStep {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.deliveryStep[data-show="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.deliveryStepIndex {
+  font-family: var(--font-jp);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(200, 255, 106, 0.85);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+}
+
+.deliveryStepLabel {
+  font-family: var(--font-jp);
+  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding-bottom: 0.35rem;
+}
+
+.impactLabel {
+  margin: 0;
+  font-family: var(--font-jp);
+  font-size: clamp(0.7rem, 1.1vw, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+}
+
+.impactTitle {
+  margin: 0.1rem 0 0;
+  max-width: 11ch;
+  min-height: 1.7em;
+  font-size: clamp(2.9rem, 8.6vw, 6.8rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.55),
+    0 16px 42px rgba(0, 0, 0, 0.45);
+}
+
+.impactHook {
+  margin: 0.2rem 0 0;
+  max-width: 34ch;
+  font-family: var(--font-signature);
+  font-size: clamp(1.2rem, 2.4vw, 1.75rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.28;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.45);
+}
+
+.impactCopyFlow {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+  max-width: 48ch;
+}
+
+.impactBody,
+.impactBodySecondary {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.4vw, 1.08rem);
+  line-height: 1.6;
+  color: rgba(244, 244, 245, 0.88);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
+}
+
+.impactBodySecondary {
+  color: rgba(244, 244, 245, 0.72);
+}
+
+.impactKeywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 48ch;
+
+  li {
+    font-family: var(--font-jp);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+    padding-bottom: 0.12rem;
+  }
+}
+
+.impactStackStrip {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  width: min(100%, 42rem);
 }
 
 .impactStackLabel {
   margin: 0;
   font-family: var(--font-jp);
   font-size: 0.68rem;
-  letter-spacing: 0.16em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+  color: rgba(255, 255, 255, 0.58);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
-.pills {
+.impactLogoRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 0.15rem 0 0;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.pill {
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(0, 0, 0, 0.42);
-  color: #fff;
-  font-size: 0.78rem;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+.impactLogo {
+  display: block;
+  height: clamp(1.35rem, 2.4vw, 1.85rem);
+  width: auto;
+  max-width: 5.5rem;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.78;
 }
 
 /* Wide chapters: keep title readable without glass box */
@@ -427,17 +739,15 @@
     0 12px 32px rgba(0, 0, 0, 0.75);
 }
 
-.stage[data-chapter="impact"] .label {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.stage[data-chapter="impact"] .title,
-.stage[data-chapter="impact"] .hook {
-  color: #fff;
-}
-
 .innerOpen .title {
   max-width: 18ch;
+}
+
+@media (max-width: 720px) {
+  .impactTitle {
+    max-width: 10ch;
+    font-size: clamp(2.5rem, 11vw, 3.8rem);
+  }
 }
 
 @media (max-width: 720px) {

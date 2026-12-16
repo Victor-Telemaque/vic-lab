@@ -1,0 +1,108 @@
+.peak {
+  position: relative;
+  width: min(100%, 42rem);
+  opacity: 0;
+  transform: translateY(22px) scale(0.97);
+  transition:
+    opacity 0.85s ease,
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.peak[data-active="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.kicker {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-jp);
+  font-size: clamp(0.72rem, 1.1vw, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 22px 36px rgba(0, 0, 0, 0.4));
+}
+
+.grid {
+  stroke: rgba(255, 255, 255, 0.13);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 9;
+}
+
+.area {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.peak[data-drawn="true"] .area {
+  opacity: 1;
+}
+
+.line {
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.marker {
+  opacity: 0;
+  transform-origin: 412px 22px;
+  transform: scale(0.35);
+  transition:
+    opacity 0.45s ease,
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.peak[data-drawn="true"] .marker {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.markerGlow {
+  fill: rgba(200, 255, 106, 0.3);
+}
+
+.markerCore {
+  fill: #c8ff6a;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.45rem;
+  padding-inline: 0.15rem;
+  font-family: var(--font-jp);
+  font-size: clamp(0.68rem, 1vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peak,
+  .area,
+  .marker {
+    transition: none;
+  }
+
+  .peak[data-active="true"] .area,
+  .peak[data-active="true"] .marker {
+    opacity: 1;
+  }
+
+  .peak[data-active="true"] .marker {
+    transform: scale(1);
+  }
+}

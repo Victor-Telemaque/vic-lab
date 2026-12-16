@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
-import { chapters } from "@/data/chapters";
 import { splashVideoSrc } from "@/data/splash";
 import { isSiteLocale, siteConfig, siteLocales, type SiteLocale } from "@/lib/site-config";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -41,18 +40,13 @@ export default async function LocaleLayout({ children, params }: Props) {
         fetchPriority="high"
       />
       {splashVideoSrc ? (
-        <link rel="preload" as="video" href={splashVideoSrc} />
+        <link
+          rel="preload"
+          as="video"
+          href={splashVideoSrc}
+          fetchPriority="high"
+        />
       ) : null}
-      {chapters
-        .filter((chapter) => chapter.videoSrc)
-        .map((chapter) => (
-          <link
-            key={chapter.id}
-            rel="prefetch"
-            as="video"
-            href={chapter.videoSrc}
-          />
-        ))}
       <JsonLd locale={locale as SiteLocale} />
       {children}
     </>

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import type { ChapterDefinition } from "@/data/chapters";
 import { resolveMorphFrame } from "@/lib/chapter-progress";
-import { attachSeamlessLoop } from "@/lib/seamless-video-loop";
 import styles from "./ogl-morph-plane.module.scss";
 
 type Props = {
@@ -31,9 +30,13 @@ precision highp float;
 
 uniform sampler2D uTexture0;
 uniform sampler2D uTexture1;
+uniform sampler2D uHold0;
+uniform sampler2D uHold1;
 uniform float uProgress;
 uniform float uHas0;
 uniform float uHas1;
+uniform float uLoopFade0;
+uniform float uLoopFade1;
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uIntensity;
@@ -125,13 +128,17 @@ vec2 crtBend(vec2 uv, float amount) {
   return c * 0.5 + 0.5;
 }
 
-vec3 samplePlate(sampler2D tex, vec2 uv, float has, float aberr) {
+vec3 samplePlate(sampler2D tex, sampler2D hold, vec2 uv, float has, float loopFade, float aberr) {
   if (has < 0.5) return vec3(0.0);
   vec2 s = clamp(uv, 0.0, 1.0);
   vec3 c = texture(tex, s).rgb;
   if (aberr > 0.001) {
     c.r = texture(tex, clamp(s + vec2(aberr, aberr * 0.2), 0.0, 1.0)).r;
     c.b = texture(tex, clamp(s - vec2(aberr, aberr * 0.15), 0.0, 1.0)).b;
+  }
+  // Soften native loop seams (end plate → start plate) without a second decoder.
+  if (loopFade > 0.001) {
+    c = mix(c, texture(hold, s).rgb, loopFade);
   }
   return c;
 }
@@ -141,11 +148,11 @@ void main() {
   float p = clamp(uProgress, 0.0, 1.0);
 
   if (p <= 0.001) {
-    fragColor = vec4(samplePlate(uTexture0, uv, uHas0, 0.0), 1.0);
+    fragColor = vec4(samplePlate(uTexture0, uHold0, uv, uHas0, uLoopFade0, 0.0), 1.0);
     return;
   }
   if (p >= 0.999) {
-    fragColor = vec4(samplePlate(uTexture1, uv, uHas1, 0.0), 1.0);
+    fragColor = vec4(samplePlate(uTexture1, uHold1, uv, uHas1, uLoopFade1, 0.0), 1.0);
     return;
   }
 
@@ -227,8 +234,8 @@ void main() {
   mask = clamp(mask, 0.0, 1.0);
 
   float aberr = (0.012 + (mode > 3.5 ? 0.028 : 0.014)) * peakSoft;
-  vec3 col0 = samplePlate(uTexture0, uv0, uHas0, aberr);
-  vec3 col1 = samplePlate(uTexture1, uv1, uHas1, aberr);
+  vec3 col0 = samplePlate(uTexture0, uHold0, uv0, uHas0, uLoopFade0, aberr);
+  vec3 col1 = samplePlate(uTexture1, uHold1, uv1, uHas1, uLoopFade1, aberr);
 
   // Always keep a soft plate crossfade under the stylized mask (no black holes).
   float fade = smoothstep(0.0, 1.0, p);
@@ -262,8 +269,7 @@ function createVideoElement(src: string): HTMLVideoElement {
   video.src = src;
   video.muted = true;
   video.defaultMuted = true;
-  // Native loop exposes the encoded black seam — seamless helper owns wrap.
-  video.loop = false;
+  video.loop = true;
   video.playsInline = true;
   video.crossOrigin = "anonymous";
   video.preload = "auto";
@@ -310,6 +316,9 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
   return program;
 }
 
+/** Soft crossfade when a background video wraps (end plate → start plate). */
+const LOOP_CROSSFADE_MS = 360;
+
 function createTexture(gl: WebGL2RenderingContext): WebGLTexture {
   const texture = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -330,6 +339,41 @@ function createTexture(gl: WebGL2RenderingContext): WebGLTexture {
     new Uint8Array([0, 0, 0, 255]),
   );
   return texture;
+}
+
+function copyTexture2D(
+  gl: WebGL2RenderingContext,
+  fbo: WebGLFramebuffer,
+  source: WebGLTexture,
+  target: WebGLTexture,
+  width: number,
+  height: number,
+) {
+  if (width < 1 || height < 1) return;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    source,
+    0,
+  );
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, target);
+  gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, width, height, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+function loopFadeAmount(fadeStart: number, now: number): number {
+  if (fadeStart <= 0) return 0;
+  const t = (now - fadeStart) / LOOP_CROSSFADE_MS;
+  if (t >= 1) return 0;
+  // Smoothstep out: hold plate → live
+  const u = 1 - t;
+  return u * u * (3 - 2 * u);
 }
 
 export function OglMorphPlane({
@@ -374,9 +418,13 @@ export function OglMorphPlane({
 
     const uTexture0 = gl.getUniformLocation(program, "uTexture0");
     const uTexture1 = gl.getUniformLocation(program, "uTexture1");
+    const uHold0 = gl.getUniformLocation(program, "uHold0");
+    const uHold1 = gl.getUniformLocation(program, "uHold1");
     const uProgress = gl.getUniformLocation(program, "uProgress");
     const uHas0 = gl.getUniformLocation(program, "uHas0");
     const uHas1 = gl.getUniformLocation(program, "uHas1");
+    const uLoopFade0 = gl.getUniformLocation(program, "uLoopFade0");
+    const uLoopFade1 = gl.getUniformLocation(program, "uLoopFade1");
     const uResolution = gl.getUniformLocation(program, "uResolution");
     const uTime = gl.getUniformLocation(program, "uTime");
     const uIntensity = gl.getUniformLocation(program, "uIntensity");
@@ -402,9 +450,18 @@ export function OglMorphPlane({
 
     const texture0 = createTexture(gl);
     const texture1 = createTexture(gl);
+    const hold0 = createTexture(gl);
+    const hold1 = createTexture(gl);
+    const copyFbo = gl.createFramebuffer();
+    if (!copyFbo) return;
 
     const videos = new Map<number, HTMLVideoElement>();
-    const loopCleanups: Array<() => void> = [];
+    // Native <video loop> seeks on wrap; that frame is often empty/black if
+    // uploaded to WebGL. Keep the previous plate for those frames only.
+    const lastVideoTime = new WeakMap<HTMLVideoElement, number>();
+    const hasPlate = new WeakSet<HTMLVideoElement>();
+    let fadeStart0 = 0;
+    let fadeStart1 = 0;
     let disposed = false;
     let raf = 0;
     let surfaceReady = false;
@@ -419,7 +476,6 @@ export function OglMorphPlane({
       }
       const video = createVideoElement(chapter.videoSrc);
       videos.set(index, video);
-      loopCleanups.push(attachSeamlessLoop(video));
       return video;
     };
 
@@ -476,10 +532,39 @@ export function OglMorphPlane({
       void first.play().catch(() => undefined);
     };
 
-    const uploadVideo = (texture: WebGLTexture, index: number): boolean => {
+    const uploadVideo = (
+      live: WebGLTexture,
+      hold: WebGLTexture,
+      index: number,
+      now: number,
+      setFadeStart: (value: number) => void,
+    ): boolean => {
       const video = videos.get(index);
-      if (!video || video.readyState < 2) return false;
-      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (!video || video.readyState < 2) return hasPlate.has(video);
+
+      const t = video.currentTime;
+      const prev = lastVideoTime.get(video) ?? t;
+      lastVideoTime.set(video, t);
+      const wrapped = t + 0.25 < prev;
+
+      if (wrapped && hasPlate.has(video)) {
+        // Snapshot the end plate, then crossfade into the restarted start.
+        copyTexture2D(
+          gl,
+          copyFbo,
+          live,
+          hold,
+          video.videoWidth || 1,
+          video.videoHeight || 1,
+        );
+        setFadeStart(now);
+      }
+
+      if (video.seeking || wrapped) {
+        return hasPlate.has(video);
+      }
+
+      gl.bindTexture(gl.TEXTURE_2D, live);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
       gl.texImage2D(
         gl.TEXTURE_2D,
@@ -489,6 +574,7 @@ export function OglMorphPlane({
         gl.UNSIGNED_BYTE,
         video,
       );
+      hasPlate.add(video);
       if (index === 0) markSurfaceReady();
       return true;
     };
@@ -518,8 +604,29 @@ export function OglMorphPlane({
         lastTo = frame.to;
       }
 
-      const has0 = uploadVideo(texture0, frame.from);
-      const has1 = uploadVideo(texture1, frame.to);
+      const has0 = uploadVideo(
+        texture0,
+        hold0,
+        frame.from,
+        time,
+        (v) => {
+          fadeStart0 = v;
+        },
+      );
+      const has1 = uploadVideo(
+        texture1,
+        hold1,
+        frame.to,
+        time,
+        (v) => {
+          fadeStart1 = v;
+        },
+      );
+      const fade0 = loopFadeAmount(fadeStart0, time);
+      const fade1 = loopFadeAmount(fadeStart1, time);
+      if (fade0 <= 0) fadeStart0 = 0;
+      if (fade1 <= 0) fadeStart1 = 0;
+
       const morph = frame.isSettled
         ? frame.morph < 0.5
           ? 0
@@ -541,9 +648,19 @@ export function OglMorphPlane({
       gl.bindTexture(gl.TEXTURE_2D, texture1);
       gl.uniform1i(uTexture1, 1);
 
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, hold0);
+      gl.uniform1i(uHold0, 2);
+
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, hold1);
+      gl.uniform1i(uHold1, 3);
+
       gl.uniform1f(uProgress, morph);
       gl.uniform1f(uHas0, has0 ? 1 : 0);
       gl.uniform1f(uHas1, has1 ? 1 : 0);
+      gl.uniform1f(uLoopFade0, fade0);
+      gl.uniform1f(uLoopFade1, fade1);
       gl.uniform2f(uResolution, canvas.width / dpr, canvas.height / dpr);
       gl.uniform1f(uTime, time * 0.001);
       gl.uniform1f(uIntensity, 1.08);
@@ -563,8 +680,6 @@ export function OglMorphPlane({
       disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
-      loopCleanups.forEach((cleanup) => cleanup());
-      loopCleanups.length = 0;
       videos.forEach((video) => {
         video.pause();
         video.removeAttribute("src");
@@ -573,6 +688,9 @@ export function OglMorphPlane({
       videos.clear();
       gl.deleteTexture(texture0);
       gl.deleteTexture(texture1);
+      gl.deleteTexture(hold0);
+      gl.deleteTexture(hold1);
+      gl.deleteFramebuffer(copyFbo);
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
