@@ -27,11 +27,17 @@ export function TypewriterText({
 }: Props) {
   const [visibleCount, setVisibleCount] = useState(0);
   const [done, setDone] = useState(false);
+  const [activeGate, setActiveGate] = useState(active);
+
+  // Reset when `active` flips — adjust state during render (not in an effect).
+  if (active !== activeGate) {
+    setActiveGate(active);
+    setVisibleCount(0);
+    setDone(false);
+  }
 
   useEffect(() => {
     if (!active) {
-      setVisibleCount(0);
-      setDone(false);
       return;
     }
 
